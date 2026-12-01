@@ -14,6 +14,7 @@ Environment:
 Usage:
   ciq_upload.py check                               sign in and find the app; no changes
   ciq_upload.py status                              print what Garmin reports for the app
+  ciq_upload.py screenshots A.png [B.png ...]       replace the store screenshots (old ones backed up)
   ciq_upload.py upload --iq App.iq --version 1.2.3  upload a new version
 """
 import argparse
@@ -132,21 +133,43 @@ class Store:
             print(f"--- {label} ---")
             print("\n".join(out[:150]) or "  (no matching fields)")
 
-    def upload(self, dev, app_id, iq_path, version):
+    @staticmethod
+    def multipart(field, path, content_type):
         boundary = "ciq" + uuid.uuid4().hex
-        with open(iq_path, "rb") as f:
+        with open(path, "rb") as f:
             data = f.read()
         body = (f"--{boundary}\r\n"
-                f'Content-Disposition: form-data; name="appBinaryFile"; '
-                f'filename="{os.path.basename(iq_path)}"\r\n'
-                f"Content-Type: application/octet-stream\r\n\r\n").encode() + data + \
+                f'Content-Disposition: form-data; name="{field}"; '
+                f'filename="{os.path.basename(path)}"\r\n'
+                f"Content-Type: {content_type}\r\n\r\n").encode() + data + \
                f"\r\n--{boundary}--\r\n".encode()
+        return body, {"Accept": "application/json", "Content-Type": f"multipart/form-data; boundary={boundary}"}
+
+    def screenshots(self, dev, app_id, paths, backup_dir):
+        """Replace the store screenshots: back up the old ones, upload the new ones,
+        then delete the old ones (only after every upload succeeded)."""
+        app = f"{API}/developers/{dev}/apps/{app_id}"
+        meta = self.json("GET", f"{app}/metadata?isShadowApp=false") or {}
+        old = meta.get("screenshotIds") or []
+        urls = (meta.get("appFileCoordinates") or {}).get("screenshotUrls") or []
+        os.makedirs(backup_dir, exist_ok=True)
+        for i, url in enumerate(urls):
+            with open(os.path.join(backup_dir, f"old-screenshot-{i}.img"), "wb") as f:
+                f.write(self.request("GET", url))
+        print(f"Backed up {len(urls)} existing screenshot(s).")
+        for n, path in enumerate(paths):
+            body, headers = self.multipart("screenshotFile", path, "image/png")
+            self.request("POST", f"{app}/screenshots?orderValue={n}&juniorAppUpdate=false", body, headers)
+            print(f"Uploaded {os.path.basename(path)}.")
+        for sid in old:
+            self.request("DELETE", f"{app}/screenshots/{sid}?juniorAppUpdate=false")
+        print(f"Removed {len(old)} old screenshot(s).")
+
+    def upload(self, dev, app_id, iq_path, version):
+        body, headers = self.multipart("appBinaryFile", iq_path, "application/octet-stream")
         query = urllib.parse.urlencode(
             {"isNewAppVersion": "true", "appVersion": version, "appId": app_id})
-        raw = self.request("POST", f"{API}/iqFiles/validate?{query}", body, {
-            "Accept": "application/json",
-            "Content-Type": f"multipart/form-data; boundary={boundary}",
-        })
+        raw = self.request("POST", f"{API}/iqFiles/validate?{query}", body, headers)
         temp = re.search(r'"tempFileId"\s*:\s*"?([^",}\s]+)', raw.decode("utf-8", "replace"))
         if not temp:
             fail("Garmin did not accept the .iq file: " + redact(raw[:500].decode("utf-8", "replace")))
@@ -160,6 +183,9 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
     sub.add_parser("status")
+    shots = sub.add_parser("screenshots")
+    shots.add_argument("--backup-dir", default="store-backup")
+    shots.add_argument("png", nargs="+")
     up = sub.add_parser("upload")
     up.add_argument("--iq", required=True)
     up.add_argument("--version", required=True)
@@ -180,6 +206,9 @@ def main():
     dev = store.developer_for(app_id)
     print("Found the app on this developer account.")
     if args.cmd == "status":
+        store.status(dev, app_id)
+    if args.cmd == "screenshots":
+        store.screenshots(dev, app_id, args.png, args.backup_dir)
         store.status(dev, app_id)
     if args.cmd == "upload":
         store.upload(dev, app_id, args.iq, args.version)

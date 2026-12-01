@@ -15,6 +15,10 @@ on:
         description: Test the Garmin store sign-in (no upload)
         type: boolean
         default: false
+      store_screenshots:
+        description: Replace the store screenshots with this build's simulator screenshot
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -115,6 +119,14 @@ jobs:
             -v "$HOME/.Garmin:$HOME/.Garmin" -v "$HOME/.Garmin:/root/.Garmin" -v "$PWD:/w" -w /w ubuntu:22.04 \
             tools/sim/screenshot.sh "$sdkbin" bin/sim-fenix6pro.prg fenix6pro bin/screenshot-fenix6pro.png
 
+      - name: Replace store screenshots
+        if: github.event_name == 'workflow_dispatch' && inputs.store_screenshots
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          CIQ_STORE_APP_ID: ${{ vars.CIQ_STORE_APP_ID }}
+        run: python3 tools/ciq_upload.py screenshots --backup-dir bin/store-backup bin/screenshot-fenix6pro-screen.png
+
       - name: Export store package (.iq)
         run: |
           monkeyc -f monkey.jungle -e -r -w \
@@ -127,6 +139,7 @@ jobs:
             bin/DataLiturgyDial.iq
             bin/DataLiturgyDial-fenix6pro.prg
             bin/screenshot*.png
+            bin/store-backup/
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
