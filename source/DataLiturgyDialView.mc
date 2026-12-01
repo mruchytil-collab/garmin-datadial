@@ -272,8 +272,8 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         var font = Graphics.FONT_XTINY;
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         var date = Lang.format("$1$, $2$ $3$", [info.day_of_week, info.day, info.month]);
-        var left = (_w * 0.17).toNumber();
-        var right = (_w * 0.83).toNumber();
+        var left = (_w * 0.13).toNumber();
+        var right = (_w * 0.88).toNumber();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(left, y, font, date, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         if (_condition != null) {

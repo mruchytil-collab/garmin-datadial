@@ -114,7 +114,7 @@ class Store:
             elif isinstance(node, list):
                 for i, v in enumerate(node[:20]):
                     walk(v, f"{path}[{i}]", out)
-            elif re.search(r"version|status|state|date|published|beta|pending|review|device|product",
+            elif re.search(r"version|status|state|date|published|beta|pending|review|screenshot|hero|icon",
                            path.split(".")[-1], re.I) and len(str(node)) < 200:
                 out.append(f"  {path} = {node}")
         query = urllib.parse.urlencode({"isShadowApp": "false"})
