@@ -12,22 +12,25 @@ const romcal = new Romcal({
   corpusChristiOnSunday: true,
 });
 const out = {};
+const pick = (o, ...names) => names.map((n) => o?.[n]).find((v) => v !== undefined);
 for (let y = first; y <= last; y++) {
   const cal = await romcal.generateCalendar(y);
   for (const [date, days] of Object.entries(cal)) {
     const d = days[0];
     out[date] = {
-      key: d.key,
+      key: pick(d, 'id', 'key'),
       name: d.name,
       rank: d.rank,
-      colors: d.liturgicalColors,
+      colors: pick(d, 'colors', 'liturgicalColors'),
       seasons: d.seasons,
       week: d.calendar?.weekOfSeason,
       sunday: d.cycles?.sundayCycle,
       weekday: d.cycles?.weekdayCycle,
       obligation: d.isHolyDayOfObligation,
-      others: days.slice(1).map((o) => `${o.key}:${o.rank}`),
+      others: days.slice(1).map((o) => `${pick(o, 'id', 'key')}:${o.rank}`),
     };
   }
 }
+const first_day = Object.values(await romcal.generateCalendar(first))[0][0];
+out._fields = Object.keys(first_day);
 process.stdout.write(JSON.stringify(out, null, 1));
