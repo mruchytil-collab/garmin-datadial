@@ -42,9 +42,11 @@ Pushing a version tag also creates a GitHub Release with both files attached:
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-Garmin has no API for uploading to the store. For each release, upload `DataLiturgyDial.iq` by hand at https://apps.garmin.com/developer/upload:
-- First time: create the app (choose **Beta** to keep it private to your account).
-- Later releases: open the app and choose **Upload new version**.
+The same tag run uploads `DataLiturgyDial.iq` to the Connect IQ store as a new version, numbered from the tag (`v1.2.3` → `1.2.3`). Store version numbers must keep increasing.
+
+Garmin has no public upload API. `tools/ciq_upload.py` signs in like the developer dashboard does, so it can break if Garmin changes the site. If it fails, upload the release's `.iq` by hand: open the app in https://apps.garmin.com/developer/dashboard and choose **Upload new version**.
+
+To test the store sign-in without uploading, go to Actions → Build → Run workflow and tick **Test the Garmin store sign-in**.
 
 ### One-time setup (Settings → Secrets and variables → Actions)
 
@@ -53,7 +55,8 @@ Garmin has no API for uploading to the store. For each release, upload `DataLitu
 | `CIQ_DEVELOPER_KEY` | secret | `base64 -w0 developer_key.der`. Every store update must be signed with the same key, so back it up. |
 | `GARMIN_USERNAME` | secret | Garmin account email. Used only to download the SDK and device files. |
 | `GARMIN_PASSWORD` | secret | Garmin account password. |
+| `CIQ_STORE_APP_ID` | variable | The app's store UUID, from its store link `https://apps.garmin.com/apps/<id>`. |
 | `CIQ_SDK_VERSION` | variable (optional) | Exact SDK version to pin, e.g. `8.2.1`. Defaults to the newest 8.x. |
 | `CIQ_AGREEMENT_HASH` | variable (optional) | Accepts one specific version of the SDK license (`connect-iq-sdk-manager agreement view`). Without it, CI accepts the current license. |
 
-If two-step verification is on for the Garmin account, the CI login can't complete, because nobody is there to enter the code. In that case use a separate Garmin account without 2FA for downloads, or build locally.
+If two-step verification is on for the Garmin account, the CI login and store upload can't complete, because nobody is there to enter the code. In that case use a separate Garmin account without 2FA for downloads, or build locally.

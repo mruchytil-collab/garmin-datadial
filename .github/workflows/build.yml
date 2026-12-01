@@ -10,6 +10,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      store_check:
+        description: Test the Garmin store sign-in (no upload)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -100,4 +105,20 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" bin/DataLiturgyDial.iq bin/DataLiturgyDial-fenix6pro.prg \
             --title "Data and Liturgy Dial $GITHUB_REF_NAME" --generate-notes \
-            --notes "Upload DataLiturgyDial.iq at https://apps.garmin.com/developer/upload"
+            --notes "CI uploads DataLiturgyDial.iq to the Connect IQ store as this version."
+
+      - name: Upload new version to Connect IQ store
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          CIQ_STORE_APP_ID: ${{ vars.CIQ_STORE_APP_ID }}
+        run: python3 tools/ciq_upload.py upload --iq bin/DataLiturgyDial.iq --version "${GITHUB_REF_NAME#v}"
+
+      - name: Check Connect IQ store sign-in
+        if: github.event_name == 'workflow_dispatch' && inputs.store_check
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          CIQ_STORE_APP_ID: ${{ vars.CIQ_STORE_APP_ID }}
+        run: python3 tools/ciq_upload.py check
