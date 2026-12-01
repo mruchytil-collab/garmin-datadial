@@ -17,11 +17,14 @@ sleep 15
 "$sdkbin/monkeydo" "$prg" "$device" > /tmp/monkeydo.log 2>&1 &
 sleep 25
 import -window root "$out"
-# Crop the round display: find the screen's bounding box (the face is drawn on black
-# inside the bezel image) using the simulator's fixed device layout offsets if given.
+# CROP=WxH+X+Y: also save just the round display (outside the circle blacked out).
 if [ -n "${CROP:-}" ]; then
+  size=${CROP%%x*}
   convert "$out" -crop "$CROP" +repage \
-    \( +clone -threshold 101% -fill white -draw "circle %[fx:w/2],%[fx:h/2] %[fx:w/2],0" \) \
+    \( -size "${size}x${size}" xc:black -fill white \
+       -draw "circle $((size/2)),$((size/2)) $((size/2)),1" \) \
+    -compose multiply -composite "${out%.png}-screen.png"
+fill white -draw "circle %[fx:w/2],%[fx:h/2] %[fx:w/2],0" \) \
     -alpha off -compose copy_opacity -composite "${out%.png}-screen.png"
 fi
 echo "--- simulator log:"; grep -v "Debug: Adding duplicate" /tmp/sim.log | tail -40

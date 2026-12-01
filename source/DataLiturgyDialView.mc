@@ -506,6 +506,20 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         refreshPosition();
     }
 
+    // Screenshot builds (sim.jungle) pin the location to Neenah, WI so store images
+    // show realistic sun times. Normal builds exclude the (:demo) version.
+    (:demo)
+    function demoLocation() {
+        _town = "Neenah";
+        setLocation([44.1858d, -88.4626d]);
+        return true;
+    }
+
+    (:nodemo)
+    function demoLocation() {
+        return false;
+    }
+
     function setPlace(name) {
         _town = name;
     }
@@ -513,6 +527,9 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     // Save the watch's last known position for PlaceService (when it moved ~1 km)
     // and use it for sunrise/sunset.
     function refreshPosition() {
+        if (demoLocation()) {
+            return;
+        }
         var deg = null;
         var info = Position.getInfo();
         if (info != null && info.position != null && info.accuracy != Position.QUALITY_NOT_AVAILABLE) {

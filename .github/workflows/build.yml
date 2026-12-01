@@ -109,9 +109,11 @@ jobs:
         continue-on-error: true
         run: |
           sdkbin="$(connect-iq-sdk-manager sdk current-path --bin)"
+          monkeyc -f "monkey.jungle;sim.jungle" -d fenix6pro -w \
+            -y "$RUNNER_TEMP/developer_key.der" -o bin/sim-fenix6pro.prg
           docker run --rm -e TZ=America/Chicago -e CROP=260x260+77+167 \
             -v "$HOME/.Garmin:$HOME/.Garmin" -v "$HOME/.Garmin:/root/.Garmin" -v "$PWD:/w" -w /w ubuntu:22.04 \
-            tools/sim/screenshot.sh "$sdkbin" bin/DataLiturgyDial-fenix6pro.prg fenix6pro bin/screenshot-fenix6pro.png
+            tools/sim/screenshot.sh "$sdkbin" bin/sim-fenix6pro.prg fenix6pro bin/screenshot-fenix6pro.png
 
       - name: Export store package (.iq)
         run: |

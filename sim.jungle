@@ -1,0 +1,2 @@
+# Screenshot build: use with  monkeyc -f "monkey.jungle;sim.jungle"
+base.excludeAnnotations = nodemo
