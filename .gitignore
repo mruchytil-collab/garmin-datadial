@@ -6,3 +6,6 @@ gen/
 # developer signing keys - never commit
 *.pem
 *.der
+tools/romcal/node_modules/
+tools/romcal/package-lock.json
+tools/romcal/reference.json

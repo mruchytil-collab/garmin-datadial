@@ -25,6 +25,23 @@ env:
   CIQ_SDK_VERSION: ${{ vars.CIQ_SDK_VERSION || '^8.0.0' }}
 
 jobs:
+  liturgy-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Generate romcal reference calendar
+        working-directory: tools/romcal
+        run: |
+          npm install --no-audit --no-fund
+          node dump.mjs 2026 2036 > reference.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: romcal-reference
+          path: tools/romcal/reference.json
+
   build:
     runs-on: ubuntu-latest
     steps:

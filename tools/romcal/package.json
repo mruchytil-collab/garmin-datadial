@@ -1,0 +1,10 @@
+{
+  "name": "liturgy-reference",
+  "private": true,
+  "type": "module",
+  "description": "Reference liturgical calendar (romcal) used only in CI to test tools/liturgy.py",
+  "dependencies": {
+    "romcal": "3.0.0-dev.145",
+    "@romcal/calendar.united-states": "3.0.0-dev.145"
+  }
+}
