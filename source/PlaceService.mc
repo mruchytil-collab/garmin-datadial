@@ -2,12 +2,13 @@ import Toybox.Application;
 import Toybox.Background;
 import Toybox.Communications;
 import Toybox.Lang;
+import Toybox.Position;
 import Toybox.System;
 
-// Background service: turns the watch's last known position (saved by the view as
-// Storage "geo") into a town name with Photon reverse geocoding (photon.komoot.io,
-// OpenStreetMap data). The request goes through the phone. The reply is ~0.5 KB,
-// small enough for background memory.
+// Background service: turns the watch's last known position into a town name with
+// Photon reverse geocoding (photon.komoot.io, OpenStreetMap data). The request goes
+// through the phone; the reply is ~0.5 KB, small enough for background memory.
+// Exits with {"name" => town} on success or {"status" => reason} on failure.
 (:background)
 class PlaceService extends System.ServiceDelegate {
     function initialize() {
@@ -15,9 +16,9 @@ class PlaceService extends System.ServiceDelegate {
     }
 
     function onTemporalEvent() {
-        var geo = Application.Storage.getValue("geo");
-        if (!(geo instanceof Array) || geo.size() != 2) {
-            Background.exit(null);
+        var geo = savedPosition();
+        if (geo == null) {
+            Background.exit({"status" => "no GPS fix"});
             return;
         }
         Communications.makeWebRequest(
@@ -37,9 +38,39 @@ class PlaceService extends System.ServiceDelegate {
         );
     }
 
+    // Position saved by the view; if this device can't read Storage in the background,
+    // ask the position module directly.
+    function savedPosition() {
+        var geo = null;
+        try {
+            geo = Application.Storage.getValue("geo");
+        } catch (e) {
+            geo = null;
+        }
+        if (geo instanceof Array && geo.size() == 2) {
+            return geo;
+        }
+        try {
+            var info = Position.getInfo();
+            if (info != null && info.position != null && info.accuracy != Position.QUALITY_NOT_AVAILABLE) {
+                var deg = info.position.toDegrees();
+                if (!(deg[0] == 0 && deg[1] == 0)) {
+                    return deg;
+                }
+            }
+        } catch (e) {
+        }
+        return null;
+    }
+
     function onResponse(code as Number, data as Dictionary or String or Null) as Void {
+        if (code != 200) {
+            // -104: no Bluetooth connection to the phone
+            Background.exit({"status" => code == -104 ? "no phone" : "lookup err " + code.toString()});
+            return;
+        }
         var name = null;
-        if (code == 200 && data instanceof Dictionary) {
+        if (data instanceof Dictionary) {
             var features = data["features"];
             if (features instanceof Array && features.size() > 0) {
                 var props = features[0]["properties"];
@@ -51,6 +82,6 @@ class PlaceService extends System.ServiceDelegate {
                 }
             }
         }
-        Background.exit(name);
+        Background.exit(name != null ? {"name" => name} : {"status" => "no town here"});
     }
 }

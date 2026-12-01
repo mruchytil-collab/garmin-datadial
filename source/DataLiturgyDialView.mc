@@ -69,6 +69,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     private var _moon = null;       // phase 0..1 (0 new, 0.5 full)
     private var _place = null;      // weather station name (fallback)
     private var _town = null;       // town from PlaceService
+    private var _placeStatus = null; // why the town lookup failed, until it succeeds
     private var _geo = null;        // [lat, lon] last sent for lookup
     private var _lat = null;
     private var _lon = null;
@@ -85,6 +86,10 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             _town = town;
         }
         _geo = Application.Storage.getValue("geo");
+        var status = Application.Storage.getValue("placeStatus");
+        if (status instanceof String) {
+            _placeStatus = status;
+        }
         var loc = Application.Storage.getValue("loc");
         if (loc instanceof Array && loc.size() == 2) {
             _lat = loc[0];
@@ -345,10 +350,12 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             dc.drawText(tx + dc.getTextWidthInPixels(digits, nf) + 1, ty - nh / 2 + nh / 6, small, unit,
                         Graphics.TEXT_JUSTIFY_LEFT);
         }
-        var place = _town != null ? _town : _place;
+        var place = _town != null ? _town : (_placeStatus != null ? _placeStatus : _place);
         if (place != null) {
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, (_h * 0.535).toNumber(), small, fit(dc, place, small, _w - x - (_w * 0.05).toNumber()),
+            dc.setColor(_town == null && _placeStatus != null ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_WHITE,
+                        Graphics.COLOR_TRANSPARENT);
+            // No arc at 3 o'clock, so the name can run almost to the edge.
+            dc.drawText(x, (_h * 0.535).toNumber(), small, fit(dc, place, small, _w - x - (_w * 0.025).toNumber()),
                         Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
@@ -522,6 +529,11 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
 
     function setPlace(name) {
         _town = name;
+        _placeStatus = null;
+    }
+
+    function setPlaceStatus(status) {
+        _placeStatus = status;
     }
 
     // Save the watch's last known position for PlaceService (when it moved ~1 km)
