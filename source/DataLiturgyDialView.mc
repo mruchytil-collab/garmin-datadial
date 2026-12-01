@@ -311,8 +311,13 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
                         clock.hour < 12 ? "a" : "p", Graphics.TEXT_JUSTIFY_LEFT);
         }
 
-        // Big temperature number with a small unit, location underneath.
+        // Big temperature number with a small unit, location underneath. It starts
+        // after the seconds / am-pm column so wide times never run into it.
+        var side = right + 2 + dc.getTextWidthInPixels("88", small) + 6;
         var x = (_w * 0.715).toNumber();
+        if (side > x) {
+            x = side;
+        }
         if (_tempC != null) {
             var t = _tempC;
             var unit = "°C";
