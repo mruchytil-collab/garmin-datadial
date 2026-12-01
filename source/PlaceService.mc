@@ -11,16 +11,27 @@ import Toybox.System;
 // Exits with {"name" => town} on success or {"status" => reason} on failure.
 (:background)
 class PlaceService extends System.ServiceDelegate {
+    // Search radii in km: the nearest place within 10 km, widening until one is found.
+    private const RADII = [10, 50, 250, 1000];
+    private var _geo = null;
+    private var _try = 0;
+
     function initialize() {
         ServiceDelegate.initialize();
     }
 
     function onTemporalEvent() {
-        var geo = savedPosition();
-        if (geo == null) {
+        _geo = savedPosition();
+        if (_geo == null) {
             Background.exit({"status" => "no GPS fix"});
             return;
         }
+        _try = 0;
+        lookUp();
+    }
+
+    function lookUp() {
+        var geo = _geo;
         Communications.makeWebRequest(
             "https://photon.komoot.io/reverse",
             {
@@ -28,7 +39,7 @@ class PlaceService extends System.ServiceDelegate {
                 "lon" => geo[1].format("%.4f"),
                 "limit" => "1",
                 "layer" => "city",
-                "radius" => "10",       // km: also find the township when outside town limits
+                "radius" => RADII[_try].toString(),
                 "lang" => "en"
             },
             {
@@ -82,6 +93,11 @@ class PlaceService extends System.ServiceDelegate {
                     }
                 }
             }
+        }
+        if (name == null && _try + 1 < RADII.size()) {
+            _try += 1;          // nothing nearby: search further out for the nearest town
+            lookUp();
+            return;
         }
         if (name != null) {
             name = stripPrefix(name);
