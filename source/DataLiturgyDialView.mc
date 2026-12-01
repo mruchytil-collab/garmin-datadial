@@ -20,7 +20,7 @@ import Toybox.Weather;
 //   floors | heart rate | battery
 //   steps | heart-rate chart (min-max) | step goal
 //   step-goal progress arc ....... bottom edge
-class DataDialView extends WatchUi.WatchFace {
+class DataLiturgyDialView extends WatchUi.WatchFace {
 
     private var ACCENTS = [
         Graphics.COLOR_ORANGE, Graphics.COLOR_RED, Graphics.COLOR_GREEN,

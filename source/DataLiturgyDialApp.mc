@@ -2,7 +2,7 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-class DataDialApp extends Application.AppBase {
+class DataLiturgyDialApp extends Application.AppBase {
     private var _view = null;
 
     function initialize() {
@@ -10,7 +10,7 @@ class DataDialApp extends Application.AppBase {
     }
 
     function getInitialView() {
-        _view = new DataDialView();
+        _view = new DataLiturgyDialView();
         return [_view];
     }
 

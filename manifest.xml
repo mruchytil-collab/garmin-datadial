@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-    <iq:application id="5431c12f-f804-43b7-a80d-55620121c4e3" type="watchface" name="@Strings.AppName" entry="DataDialApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.2.0">
+    <iq:application id="5431c12f-f804-43b7-a80d-55620121c4e3" type="watchface" name="@Strings.AppName" entry="DataLiturgyDialApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.2.0">
         <iq:products>
             <iq:product id="epix2"/>
             <iq:product id="epix2pro47mm"/>

@@ -1,4 +1,4 @@
-# DataDial — data-dense Garmin watch face
+# Data and Liturgy Dial — data-dense Garmin watch face
 
 Layout modeled on the "Data Lover" face from the Connect IQ store. Original code and icons.
 
@@ -34,7 +34,7 @@ If your watch isn't in `manifest.xml`, add it in VS Code with **Monkey C: Edit P
 
 ## Build pipeline (GitHub Actions)
 
-`.github/workflows/build.yml` runs on every push. It compiles the face for the Fenix 6S and exports the Connect IQ store package (`DataDial.iq`). Download both from the run's **Artifacts**.
+`.github/workflows/build.yml` runs on every push. It compiles the face for the Fenix 6S and exports the Connect IQ store package (`DataLiturgyDial.iq`). Download both from the run's **Artifacts**.
 
 Pushing a version tag also creates a GitHub Release with both files attached:
 
@@ -42,7 +42,7 @@ Pushing a version tag also creates a GitHub Release with both files attached:
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-Garmin has no API for uploading to the store. For each release, upload `DataDial.iq` by hand at https://apps.garmin.com/developer/upload:
+Garmin has no API for uploading to the store. For each release, upload `DataLiturgyDial.iq` by hand at https://apps.garmin.com/developer/upload:
 - First time: create the app (choose **Beta** to keep it private to your account).
 - Later releases: open the app and choose **Upload new version**.
 
