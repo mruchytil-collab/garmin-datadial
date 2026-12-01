@@ -1,6 +1,6 @@
 // Dump romcal's US calendar (one entry per day) as JSON for comparison with tools/liturgy.py.
 // Usage: node dump.mjs FIRST_YEAR LAST_YEAR > reference.json
-import Romcal from 'romcal';
+import { Romcal } from 'romcal';
 import { UnitedStates_En } from '@romcal/calendar.united-states';
 
 const [first, last] = process.argv.slice(2).map(Number);
