@@ -1,5 +1,7 @@
 # Data and Liturgy Dial — data-dense Garmin watch face
 
+![Data and Liturgy Dial on a fēnix 6 Pro (simulator)](docs/screenshot-fenix6pro.png)
+
 Layout modeled on the "Data Lover" face from the Connect IQ store. Original code and icons.
 
 ```
@@ -65,6 +67,8 @@ git tag v1.0.0 && git push origin v1.0.0
 The same tag run uploads `DataLiturgyDial.iq` to the Connect IQ store as a new version, numbered from the tag (`v1.2.3` → `1.2.3`). Store version numbers must keep increasing.
 
 Garmin has no public upload API. `tools/ciq_upload.py` signs in like the developer dashboard does, so it can break if Garmin changes the site. If it fails, upload the release's `.iq` by hand: open the app in https://apps.garmin.com/developer/dashboard and choose **Upload new version**.
+
+Every build also runs the face in Garmin's simulator, inside an Ubuntu 22.04 container because the simulator needs an older WebKit. It saves a screenshot to the run's artifacts. That build is pinned to Neenah, WI via `sim.jungle` so the sun times look realistic. To put that screenshot on the store listing, go to Actions → Build → Run workflow and tick **Replace the store screenshots**. The old screenshots are saved to the run's artifacts first.
 
 To test the store sign-in without uploading, go to Actions → Build → Run workflow and tick **Test the Garmin store sign-in**.
 
