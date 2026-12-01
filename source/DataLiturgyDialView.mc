@@ -652,17 +652,28 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         }
     }
 
-    // Moon disc with the dark part as an offset black disc (northern-hemisphere view).
+    // Moon drawn row by row: each row is lit from the limb to the terminator
+    // (northern-hemisphere view; waxing lit on the right). No clipping needed.
     function drawMoon(dc, cx, cy, r, phase) {
-        dc.setClip(cx - r, cy - r, 2 * r + 1, 2 * r + 1);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cy, r);
-        var dx = phase < 0.5 ? -(phase * 4 * r) : ((1 - phase) * 4 * r);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx + dx.toNumber(), cy, r);
-        dc.clearClip();
+        var k = Math.cos(2 * Math.PI * phase);   // 1 = new, -1 = full
         dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawCircle(cx, cy, r);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        for (var y = -r; y <= r; y++) {
+            var w = Math.sqrt(r * r - y * y);
+            var x1;
+            var x2;
+            if (phase < 0.5) {
+                x1 = w * k;
+                x2 = w;
+            } else {
+                x1 = -w;
+                x2 = -w * k;
+            }
+            if (x2 - x1 >= 0.5) {
+                dc.drawLine(cx + x1.toNumber(), cy + y, cx + x2.toNumber() + 1, cy + y);
+            }
+        }
     }
 
     function drawEnvelope(dc, x, y, w, h) {
