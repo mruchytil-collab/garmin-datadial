@@ -231,7 +231,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
 
     // Bluetooth (phone connected) and envelope (unread notifications), side by side.
     function drawStatusIcons(dc, ds, y) {
-        var s = (_h * 0.05).toNumber();
+        var s = (_h * 0.065).toNumber();
         var bt = ds.phoneConnected;
         var mail = ds.notificationCount != null && ds.notificationCount > 0;
         if (bt && mail) {
