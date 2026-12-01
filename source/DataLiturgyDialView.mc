@@ -248,6 +248,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     function drawSunRow(dc, ds, y) {
         var font = Graphics.FONT_XTINY;
         var s = iconSize(dc);
+        var bs = bigIconSize(dc);
         var r = s / 2;
         var gap = 4;
         var rise = "--:--";
@@ -263,13 +264,13 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         var rw = dc.getTextWidthInPixels(rise, font);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(riseRight, y, font, rise, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
-        drawSunIcon(dc, riseRight - rw - gap - s, y - s / 2, s, true);
+        drawSunIcon(dc, riseRight - rw - gap - bs, y - bs / 2 - 1, bs, true);
 
         var setLeft = _cx + r + gap;
         var sw = dc.getTextWidthInPixels(set, font);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(setLeft, y, font, set, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        drawSunIcon(dc, setLeft + sw + gap, y - s / 2, s, false);
+        drawSunIcon(dc, setLeft + sw + gap, y - bs / 2 - 1, bs, false);
     }
 
     // Date on the left, [weather icon] condition on the right.
@@ -282,7 +283,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(left, y, font, date, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         if (_condition != null) {
-            var s = iconSize(dc) + 2;
+            var s = bigIconSize(dc);
             var minX = left + dc.getTextWidthInPixels(date, font) + 6 + s + 4;
             var text = fit(dc, _condition, font, right - minX);
             var tw = dc.getTextWidthInPixels(text, font);
@@ -632,6 +633,11 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         return (dc.getFontHeight(Graphics.FONT_XTINY) * 0.72).toNumber();
     }
 
+    // Sun-row and weather icons match the text height, like the reference.
+    function bigIconSize(dc) {
+        return (dc.getFontHeight(Graphics.FONT_XTINY) * 0.95).toNumber();
+    }
+
     function iconPen(s) {
         return s >= 16 ? 2 : 1;
     }
@@ -642,36 +648,39 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     // Half sun on the horizon with rays. Sunset adds two short lines under the horizon.
     function drawSunIcon(dc, x, y, s, rising) {
         var cx = x + s / 2;
-        var base = y + (s * 2) / 3;
-        var r = s / 4;
+        var base = y + (s * 72) / 100;
+        var r = (s * 26) / 100;
         dc.setColor(rising ? 0xFFAA00 : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(iconPen(s));
         dc.drawArc(cx, base, r, Graphics.ARC_COUNTER_CLOCKWISE, 0, 180);
         dc.drawLine(x, base, x + s + 1, base);
-        var angles = [15, 50, 90, 130, 165];
+        var angles = [10, 50, 90, 130, 170];
         for (var i = 0; i < angles.size(); i++) {
             var a = Math.toRadians(angles[i]);
             var r1 = r + 2;
-            var r2 = r + 1 + s / 5;
+            var r2 = r + 2 + (s * 22) / 100;
             dc.drawLine((cx + r1 * Math.cos(a)).toNumber(), (base - r1 * Math.sin(a)).toNumber(),
                         (cx + r2 * Math.cos(a)).toNumber(), (base - r2 * Math.sin(a)).toNumber());
         }
         if (!rising) {
-            dc.drawLine(x + s / 4, base + 3, x + (s * 3) / 4 + 1, base + 3);
-            dc.drawLine(x + (s * 3) / 8, base + 6, x + (s * 5) / 8 + 1, base + 6);
+            dc.drawLine(x + s / 5, base + 3, x + (s * 4) / 5 + 1, base + 3);
+            dc.drawLine(x + (s * 2) / 5, base + 6, x + (s * 3) / 5 + 1, base + 6);
         }
         dc.setPenWidth(1);
     }
 
-    // Classic solid heart.
+    // Classic solid heart: two round lobes and a point, joined at the lobes' tangents.
     function drawHeart(dc, x, y, s) {
-        var r = s / 4;
-        var cy = y + r + 1;
+        var r = (s * 28) / 100;
+        var cy = y + r;
+        var lx = x + r;
+        var rx = x + s - r;
+        var k = (r * 71) / 100;          // r * cos(45°)
         dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x + r, cy, r);
-        dc.fillCircle(x + s - r, cy, r);
-        dc.fillPolygon([[x, cy + 1], [x + s, cy + 1], [x + s / 2, y + s]]);
-        dc.fillRectangle(x + r, y + 1, s - 2 * r, r);
+        dc.fillCircle(lx, cy, r);
+        dc.fillCircle(rx, cy, r);
+        dc.fillPolygon([[lx - k, cy + k], [lx, cy - r / 2], [x + s / 2, cy], [rx, cy - r / 2],
+                        [rx + k, cy + k], [x + s / 2, y + s]]);
     }
 
     // Three solid steps.
