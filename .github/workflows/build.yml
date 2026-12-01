@@ -109,11 +109,11 @@ jobs:
         continue-on-error: true
         run: |
           sdkbin="$(connect-iq-sdk-manager sdk current-path --bin)"
-          ls "$sdkbin"
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb imagemagick xdotool >/dev/null
+          sudo apt-get install -y -qq xvfb imagemagick xdotool libsecret-1-0 libusb-1.0-0 \
+            libgtk-3-0t64 libwebkit2gtk-4.1-0 libjpeg-turbo8 libpng16-16t64 >/dev/null 2>&1 || true
           echo "--- missing libraries:"
-          ldd "$sdkbin/simulator" | grep "not found" || echo none
+          ldd "$sdkbin/simulator" 2>&1 | grep -i "not found" || echo none
           Xvfb :99 -screen 0 1280x1024x24 & export DISPLAY=:99
           sleep 2
           "$sdkbin/simulator" > sim.log 2>&1 &
