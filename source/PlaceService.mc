@@ -28,6 +28,7 @@ class PlaceService extends System.ServiceDelegate {
                 "lon" => geo[1].format("%.4f"),
                 "limit" => "1",
                 "layer" => "city",
+                "radius" => "10",       // km: also find the township when outside town limits
                 "lang" => "en"
             },
             {
@@ -82,6 +83,21 @@ class PlaceService extends System.ServiceDelegate {
                 }
             }
         }
+        if (name != null) {
+            name = stripPrefix(name);
+        }
         Background.exit(name != null ? {"name" => name} : {"status" => "no town here"});
+    }
+
+    // "Town of Vinland" -> "Vinland" (Wisconsin townships, villages) to fit the watch.
+    function stripPrefix(name) {
+        var prefixes = ["Town of ", "Village of ", "City of "];
+        for (var i = 0; i < prefixes.size(); i++) {
+            var p = prefixes[i];
+            if (name.length() > p.length() && name.substring(0, p.length()).equals(p)) {
+                return name.substring(p.length(), name.length());
+            }
+        }
+        return name;
     }
 }

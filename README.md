@@ -21,7 +21,7 @@ Layout modeled on the "Data Lover" face from the Connect IQ store. Original code
 - Time follows the watch's 12/24h setting. Seconds show only while the watch is awake.
 - Temperature follows the watch's °C/°F setting.
 - Weather comes from Garmin's weather feed (synced through your phone).
-- The town name comes from the watch's last known position. Every 30 minutes, a background task sends that position, rounded to about 10 m, through your phone to [Photon](https://photon.komoot.io), an OpenStreetMap reverse-geocoding service, and keeps the town it returns. Until the first answer arrives, or with no phone connection, the face shows the weather station's name instead. This needs the Background, Communications and Positioning permissions.
+- The town name comes from the watch's last known position. Every 30 minutes, a background task sends that position, rounded to about 10 m, through your phone to [Photon](https://photon.komoot.io), an OpenStreetMap reverse-geocoding service. Photon returns the nearest city, village or township within 10 km, and the face keeps that name. Prefixes like "Town of" are dropped. If the lookup fails, the line shows why in gray: *no GPS fix*, *no phone*, *lookup err N*, or *no town here* (nothing within 10 km). The watch's "last known position" is often where you last did a GPS activity. Until the first answer arrives, or with no phone connection, the face shows the weather station's name instead. This needs the Background, Communications and Positioning permissions.
 - Sunrise, sunset and moon phase are calculated on the watch.
 - Floors appear only on watches with a barometer.
 - AMOLED watches show a dim, shifting time-only screen in always-on mode, which protects against burn-in.
