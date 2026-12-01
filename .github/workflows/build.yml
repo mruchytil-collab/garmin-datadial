@@ -75,11 +75,11 @@ jobs:
           fi
           echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/developer_key.der"
 
-      - name: Build for Fenix 6S
+      - name: Build for Fenix 6 Pro / Sapphire
         run: |
           mkdir -p bin
-          monkeyc -f monkey.jungle -d fenix6s -w \
-            -y "$RUNNER_TEMP/developer_key.der" -o bin/DataLiturgyDial-fenix6s.prg
+          monkeyc -f monkey.jungle -d fenix6pro -w \
+            -y "$RUNNER_TEMP/developer_key.der" -o bin/DataLiturgyDial-fenix6pro.prg
 
       - name: Export store package (.iq)
         run: |
@@ -91,13 +91,13 @@ jobs:
           name: data-liturgy-dial
           path: |
             bin/DataLiturgyDial.iq
-            bin/DataLiturgyDial-fenix6s.prg
+            bin/DataLiturgyDial-fenix6pro.prg
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" bin/DataLiturgyDial.iq bin/DataLiturgyDial-fenix6s.prg \
+          gh release create "$GITHUB_REF_NAME" bin/DataLiturgyDial.iq bin/DataLiturgyDial-fenix6pro.prg \
             --title "Data and Liturgy Dial $GITHUB_REF_NAME" --generate-notes \
             --notes "Upload DataLiturgyDial.iq at https://apps.garmin.com/developer/upload"

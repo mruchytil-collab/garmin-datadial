@@ -34,7 +34,7 @@ If your watch isn't in `manifest.xml`, add it in VS Code with **Monkey C: Edit P
 
 ## Build pipeline (GitHub Actions)
 
-`.github/workflows/build.yml` runs on every push. It compiles the face for the Fenix 6S and exports the Connect IQ store package (`DataLiturgyDial.iq`). Download both from the run's **Artifacts**.
+`.github/workflows/build.yml` runs on every push. It compiles the face for the Fenix 6 Pro / Sapphire and exports the Connect IQ store package (`DataLiturgyDial.iq`). Download both from the run's **Artifacts**.
 
 Pushing a version tag also creates a GitHub Release with both files attached:
 
