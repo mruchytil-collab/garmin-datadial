@@ -109,7 +109,7 @@ jobs:
         continue-on-error: true
         run: |
           sdkbin="$(connect-iq-sdk-manager sdk current-path --bin)"
-          docker run --rm -v "$HOME/.Garmin:$HOME/.Garmin" -v "$PWD:/w" -w /w ubuntu:22.04 \
+          docker run --rm -v "$HOME/.Garmin:$HOME/.Garmin" -v "$HOME/.Garmin:/root/.Garmin" -v "$PWD:/w" -w /w ubuntu:22.04 \
             tools/sim/screenshot.sh "$sdkbin" bin/DataLiturgyDial-fenix6pro.prg fenix6pro bin/screenshot-full.png
 
       - name: Export store package (.iq)
