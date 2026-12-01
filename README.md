@@ -31,3 +31,29 @@ Layout modeled on the "Data Lover" face from the Connect IQ store. Original code
 5. Copy the resulting `.prg` file to the watch's `GARMIN/APPS/` folder over USB, then pick the face on the watch.
 
 If your watch isn't in `manifest.xml`, add it in VS Code with **Monkey C: Edit Products**.
+
+## Build pipeline (GitHub Actions)
+
+`.github/workflows/build.yml` runs on every push. It compiles the face for the Fenix 6S and exports the Connect IQ store package (`DataDial.iq`). Download both from the run's **Artifacts**.
+
+Pushing a version tag also creates a GitHub Release with both files attached:
+
+```
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+Garmin has no API for uploading to the store. For each release, upload `DataDial.iq` by hand at https://apps.garmin.com/developer/upload:
+- First time: create the app (choose **Beta** to keep it private to your account).
+- Later releases: open the app and choose **Upload new version**.
+
+### One-time setup (Settings → Secrets and variables → Actions)
+
+| Name | Kind | Value |
+|------|------|-------|
+| `CIQ_DEVELOPER_KEY` | secret | `base64 -w0 developer_key.der`. Every store update must be signed with the same key, so back it up. |
+| `GARMIN_USERNAME` | secret | Garmin account email. Used only to download the SDK and device files. |
+| `GARMIN_PASSWORD` | secret | Garmin account password. |
+| `CIQ_SDK_VERSION` | variable (optional) | Exact SDK version to pin, e.g. `8.2.1`. Defaults to the newest 8.x. |
+| `CIQ_AGREEMENT_HASH` | variable (optional) | Accepts one specific version of the SDK license (`connect-iq-sdk-manager agreement view`). Without it, CI accepts the current license. |
+
+If two-step verification is on for the Garmin account, the CI login can't complete, because nobody is there to enter the code. In that case use a separate Garmin account without 2FA for downloads, or build locally.
