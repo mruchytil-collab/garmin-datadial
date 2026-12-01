@@ -10,12 +10,7 @@
             <listEntry value="5">@Strings.Purple</listEntry>
         </settingConfig>
     </setting>
-    <setting propertyKey="@Properties.ChartMinutes" title="@Strings.ChartTitle">
-        <settingConfig type="list">
-            <listEntry value="30">@Strings.Min30</listEntry>
-            <listEntry value="60">@Strings.Min60</listEntry>
-            <listEntry value="120">@Strings.Min120</listEntry>
-            <listEntry value="240">@Strings.Min240</listEntry>
-        </settingConfig>
+    <setting propertyKey="@Properties.LiturgicalAccent" title="@Strings.LitAccentTitle">
+        <settingConfig type="boolean"/>
     </setting>
 </settings>

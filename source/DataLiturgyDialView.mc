@@ -4,7 +4,6 @@ import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
-import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -54,11 +53,14 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     private var _burnIn = false;
     private var _accent = 0xFFAAAA;
     private var _timeFont = Graphics.FONT_NUMBER_HOT;
-    private var _chartMinutes = 60;
+    private var _baseAccent = 0xFFAAAA;
+    private var _litAccent = false;
 
     // Cached data, refreshed once per minute (cheap to draw, expensive to fetch).
     private var _lastMinute = -1;
-    private var _hrValues = [];
+    private var _lit = null;        // today's liturgical day (see Liturgy.forDate)
+    private var _litDay = -1;
+    private var _weekday = "";
     private var _tempC = null;
     private var _condition = null;
     private var _condIdx = -1;
@@ -84,13 +86,20 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     function loadSettings() {
         var a = Application.Properties.getValue("AccentColor");
         if (a instanceof Number && a >= 0 && a < ACCENTS.size()) {
-            _accent = ACCENTS[a];
+            _baseAccent = ACCENTS[a];
         }
-        var m = Application.Properties.getValue("ChartMinutes");
-        if (m instanceof Number && m > 0) {
-            _chartMinutes = m;
-        }
+        _litAccent = Application.Properties.getValue("LiturgicalAccent") == true;
+        applyAccent();
         _lastMinute = -1;   // force data refresh
+    }
+
+    // Accent is the chosen color, or today's liturgical color when that setting is on.
+    // White days use gold so the daylight arc still stands out on the white arc.
+    function applyAccent() {
+        _accent = _baseAccent;
+        if (_litAccent && _lit != null) {
+            _accent = _lit[:color] == Liturgy.COLOR_WHITE_INDEX ? 0xFFAA00 : Liturgy.color(_lit[:color]);
+        }
     }
 
     function onLayout(dc) {
@@ -143,7 +152,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         drawDateWeatherRow(dc, (_h * 0.285).toNumber());
         drawTimeBlock(dc, clock, ds);
         drawStatsRow(dc, act, (_h * 0.62).toNumber());
-        drawChartRow(dc, act);
+        drawLiturgyRow(dc, act);
     }
 
     // AMOLED always-on: dim, small, and shifted every minute to avoid burn-in.
@@ -354,77 +363,62 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         drawBattery(dc, bx + dc.getTextWidthInPixels(pct, font) + 6, y - s / 3, s + s / 3, (s * 2) / 3, batt);
     }
 
-    // steps | heart-rate history (smoothed area, min - max) | step goal
-    function drawChartRow(dc, act) {
+    // steps | [color bar] season + week, cycles / celebration or weekday, fast/HDO tag
+    function drawLiturgyRow(dc, act) {
         var font = Graphics.FONT_XTINY;
+        var fh = dc.getFontHeight(font);
         var left = (_w * 0.34).toNumber();
-        var right = (_w * 0.665).toNumber();
         var top = (_h * 0.665).toNumber();
-        var bottom = (_h * 0.845).toNumber();
-        var textY = top + dc.getFontHeight(font) / 2 + 2;
+        var y1 = top + fh / 2;
+        var y2 = y1 + fh;
+        // Line 2 sits lower on the round screen, so it stops further from the edge.
+        var right1 = (_w * 0.84).toNumber();
+        var right2 = (_w * 0.80).toNumber();
 
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         var steps = act.steps == null ? 0 : act.steps;
-        var goal = act.stepGoal == null ? 0 : act.stepGoal;
-        dc.drawText(left - 6, textY, font, steps.toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(right + 6, textY, font, goal.toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(left - 8, y1, font, steps.toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        // frame: two sides and a baseline
-        dc.drawLine(left, top, left, bottom + 1);
-        dc.drawLine(right, top, right, bottom + 1);
-        dc.drawLine(left, bottom, right + 1, bottom);
-
-        var n = _hrValues.size();
-        if (n < 2) {
+        if (_lit == null) {
+            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(left, y1, font, "Update face", Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
-        var lo = _hrValues[0];
-        var hi = lo;
-        for (var i = 1; i < n; i++) {
-            var hv = _hrValues[i];
-            if (hv < lo) { lo = hv; }
-            if (hv > hi) { hi = hv; }
-        }
-        var floor = lo - 3;
-        var span = (hi + 3) - floor;
-        var cw = right - left - 1;
-        var ch = bottom - top - 2;
 
-        dc.setColor(_accent, Graphics.COLOR_TRANSPARENT);
-        for (var px = 0; px < cw; px++) {
-            var v = columnValue(px, cw, n);
-            var barTop = (bottom - 1 - ((v - floor) * ch) / span).toNumber();
-            dc.drawLine(left + 1 + px, barTop, left + 1 + px, bottom);
-        }
+        dc.setColor(Liturgy.color(_lit[:color]), Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(left, top + 2, 4, fh * 2 - 4);
+        var x = left + 9;
 
+        var cycle = _lit[:sunday] + "/" + _lit[:weekday];
+        var cw = dc.getTextWidthInPixels(cycle, font);
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(right1, y1, font, cycle, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText((left + right) / 2, bottom - dc.getFontHeight(font) - 1, font,
-                    lo.toString() + " - " + hi.toString(), Graphics.TEXT_JUSTIFY_CENTER);
-    }
+        dc.drawText(x, y1, font, fit(dc, Liturgy.seasonLabel(_lit[:season], _lit[:week]), font, right1 - cw - 6 - x),
+                    Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
-    // Value for one pixel column: average when there are more samples than
-    // pixels, linear interpolation when there are fewer. Gives a smooth area.
-    function columnValue(px, cw, n) {
-        if (n >= cw) {
-            var a = (px * n) / cw;
-            var b = ((px + 1) * n) / cw;
-            if (b <= a) { b = a + 1; }
-            var sum = 0;
-            for (var k = a; k < b; k++) { sum += _hrValues[k]; }
-            return sum.toFloat() / (b - a);
+        var maxW = right2 - x;
+        var tag = Liturgy.tag(_lit[:flags]);
+        if (tag != null) {
+            dc.setColor(0xFFAA00, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(right2, y2, font, tag, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            maxW -= dc.getTextWidthInPixels(tag, font) + 6;
         }
-        var pos = px.toFloat() * (n - 1) / (cw - 1);
-        var i = pos.toNumber();
-        if (i >= n - 1) { return _hrValues[n - 1].toFloat(); }
-        var f = pos - i;
-        return _hrValues[i] * (1 - f) + _hrValues[i + 1] * f;
+        var name = _lit[:name];
+        if (name != null) {
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        } else {
+            name = _weekday;
+            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        }
+        dc.drawText(x, y2, font, fit(dc, name, font, maxW), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // ---------------------------------------------------------------- data
 
     function refreshData(clock) {
-        refreshHeartRateHistory();
         refreshWeather();
+        refreshLiturgy();
         // Moon age from a known new moon (2000-01-06 18:14 UTC), synodic month 29.530589 d.
         var age = (Time.now().value() - 947182440).toDouble() / 2551442.9d;
         _moon = age - age.toLong();
@@ -437,22 +431,18 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         }
     }
 
-    function refreshHeartRateHistory() {
-        _hrValues = [];
-        if (!(Toybox has :SensorHistory) || !(SensorHistory has :getHeartRateHistory)) {
+    // Recompute the liturgical day when the local date changes.
+    function refreshLiturgy() {
+        var now = Time.now();
+        var info = Gregorian.info(now, Time.FORMAT_SHORT);
+        var key = info.year * 400 + info.month * 32 + info.day;
+        if (key == _litDay) {
             return;
         }
-        var it = SensorHistory.getHeartRateHistory({
-            :period => new Time.Duration(_chartMinutes * 60),
-            :order => SensorHistory.ORDER_OLDEST_FIRST
-        });
-        var sample = it.next();
-        while (sample != null) {
-            if (sample.data != null) {
-                _hrValues.add(sample.data.toNumber());
-            }
-            sample = it.next();
-        }
+        _litDay = key;
+        _lit = Liturgy.forDate(info.year, info.month, info.day);
+        _weekday = Gregorian.info(now, Time.FORMAT_LONG).day_of_week;
+        applyAccent();
     }
 
     function refreshWeather() {

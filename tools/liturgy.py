@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""Generate the liturgical calendar tables the watch face reads.
+
+Calendar: General Roman Calendar as used in the United States (USCCB), with the
+Province of Milwaukee / Diocese of Green Bay transfers: Epiphany, Ascension and
+Corpus Christi on Sunday. Shows solemnities, feasts and obligatory memorials;
+optional memorials are left out (except the US Day of Prayer for the Unborn).
+
+Sanctoral dates, ranks and colors are taken from romcal's US calendar data
+(MIT License, Copyright (c) 2018 Julian Pereira). Display names are shortened
+to fit the watch.
+
+Usage:
+  liturgy.py generate          write resources/liturgy/liturgy.xml and source/LiturgyData.mc
+  liturgy.py dump OUT.json     write the computed calendar for comparison with romcal
+  liturgy.py show YYYY-MM-DD   print one day
+"""
+import datetime as dt
+import json
+import os
+import sys
+
+FIRST_YEAR, LAST_YEAR = 2026, 2036
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Seasons (watch code relies on these numbers)
+ADVENT, CHRISTMAS, ORDINARY, LENT, TRIDUUM, EASTER = range(6)
+SEASON_NAMES = ["ADVENT", "CHRISTMAS_TIME", "ORDINARY_TIME", "LENT", "PASCHAL_TRIDUUM", "EASTER_TIME"]
+# Colors (watch code relies on these numbers)
+GREEN, VIOLET, WHITE, RED, ROSE = range(5)
+COLOR_NAMES = ["GREEN", "PURPLE", "WHITE", "RED", "ROSE"]
+# Flags
+OBLIGATION, FAST, ABSTINENCE = 1, 2, 4
+
+# Precedence (General Norms, Table of Liturgical Days); lower wins.
+TRIDUUM_1, MAJOR_2, SOLEMNITY_3, LORD_FEAST_5, SUNDAY_6, FEAST_7, PROPER_FEAST_8 = 1, 2, 3, 5, 6, 7, 8
+PRIVILEGED_WEEKDAY_9, MEMORIAL_10, PROPER_MEMORIAL_11, OBSERVANCE_11_5, WEEKDAY_13 = 9, 10, 11, 11.5, 13
+
+# key: (month, day, precedence, color, short name). Ranks/dates/colors from romcal US data.
+S, LF, F, PF, M, PM = SOLEMNITY_3, LORD_FEAST_5, FEAST_7, PROPER_FEAST_8, MEMORIAL_10, PROPER_MEMORIAL_11
+SANCTORAL = {
+    "basil_the_great_and_gregory_nazianzen_bishops": (1, 2, M, WHITE, "Sts. Basil & Gregory"),
+    "elizabeth_ann_seton_religious": (1, 4, PM, WHITE, "St. Elizabeth Seton"),
+    "john_nepomucene_neumann_bishop": (1, 5, PM, WHITE, "St. John Neumann"),
+    "anthony_of_egypt_abbot": (1, 17, M, WHITE, "St. Anthony, Abbot"),
+    "agnes_of_rome_virgin": (1, 21, M, RED, "St. Agnes"),
+    "francis_de_sales_bishop": (1, 24, M, WHITE, "St. Francis de Sales"),
+    "conversion_of_saint_paul_the_apostle": (1, 25, F, WHITE, "Conversion of St. Paul"),
+    "timothy_of_ephesus_and_titus_of_crete_bishops": (1, 26, M, WHITE, "Sts. Timothy & Titus"),
+    "thomas_aquinas_priest": (1, 28, M, WHITE, "St. Thomas Aquinas"),
+    "john_bosco_priest": (1, 31, M, WHITE, "St. John Bosco"),
+    "presentation_of_the_lord": (2, 2, LF, WHITE, "Presentation of Lord"),
+    "agatha_of_sicily_virgin": (2, 5, M, RED, "St. Agatha"),
+    "paul_miki_and_companions_martyrs": (2, 6, M, RED, "St. Paul Miki & Co."),
+    "scholastica_of_nursia_virgin": (2, 10, M, WHITE, "St. Scholastica"),
+    "cyril_constantine_the_philosopher_monk_and_methodius_michael_of_thessaloniki_bishop":
+        (2, 14, M, WHITE, "Sts. Cyril & Methodius"),
+    "chair_of_saint_peter_the_apostle": (2, 22, F, WHITE, "Chair of St. Peter"),
+    "polycarp_of_smyrna_bishop": (2, 23, M, RED, "St. Polycarp"),
+    "perpetua_of_carthage_and_felicity_of_carthage_martyrs": (3, 7, M, RED, "Sts. Perpetua & Felicity"),
+    "joseph_spouse_of_mary": (3, 19, S, WHITE, "St. Joseph"),
+    "annunciation_of_the_lord": (3, 25, S, WHITE, "Annunciation"),
+    "john_baptist_de_la_salle_priest": (4, 7, M, WHITE, "St. John B. de la Salle"),
+    "stanislaus_of_szczepanow_bishop": (4, 11, M, RED, "St. Stanislaus"),
+    "mark_evangelist": (4, 25, F, RED, "St. Mark"),
+    "catherine_of_siena_virgin": (4, 29, M, WHITE, "St. Catherine of Siena"),
+    "athanasius_of_alexandria_bishop": (5, 2, M, WHITE, "St. Athanasius"),
+    "philip_and_james_apostles": (5, 3, F, RED, "Sts. Philip & James"),
+    "matthias_apostle": (5, 14, F, RED, "St. Matthias"),
+    "philip_neri_priest": (5, 26, M, WHITE, "St. Philip Neri"),
+    "visitation_of_mary": (5, 31, F, WHITE, "Visitation"),
+    "justin_martyr": (6, 1, M, RED, "St. Justin"),
+    "charles_lwanga_and_companions_martyrs": (6, 3, M, RED, "St. Charles Lwanga"),
+    "boniface_of_mainz_bishop": (6, 5, M, RED, "St. Boniface"),
+    "barnabas_apostle": (6, 11, M, RED, "St. Barnabas"),
+    "anthony_of_padua_priest": (6, 13, M, WHITE, "St. Anthony of Padua"),
+    "aloysius_gonzaga_religious": (6, 21, M, WHITE, "St. Aloysius Gonzaga"),
+    "nativity_of_john_the_baptist": (6, 24, S, WHITE, "Birth of John Baptist"),
+    "irenaeus_of_lyon_bishop": (6, 28, M, RED, "St. Irenaeus"),
+    "peter_and_paul_apostles": (6, 29, S, RED, "Sts. Peter & Paul"),
+    "thomas_apostle": (7, 3, F, RED, "St. Thomas"),
+    "benedict_of_nursia_abbot": (7, 11, M, WHITE, "St. Benedict"),
+    "kateri_tekakwitha_virgin": (7, 14, PM, WHITE, "St. Kateri Tekakwitha"),
+    "bonaventure_of_bagnoregio_bishop": (7, 15, M, WHITE, "St. Bonaventure"),
+    "mary_magdalene": (7, 22, F, WHITE, "St. Mary Magdalene"),
+    "james_apostle": (7, 25, F, RED, "St. James"),
+    "joachim_and_anne_parents_of_mary": (7, 26, M, WHITE, "Sts. Joachim & Anne"),
+    "martha_of_bethany_mary_of_bethany_and_lazarus_of_bethany":
+        (7, 29, M, WHITE, "Sts. Martha, Mary, Laz."),
+    "ignatius_of_loyola_priest": (7, 31, M, WHITE, "St. Ignatius Loyola"),
+    "alphonsus_mary_liguori_bishop": (8, 1, M, WHITE, "St. Alphonsus Liguori"),
+    "john_mary_vianney_priest": (8, 4, M, WHITE, "St. John Vianney"),
+    "transfiguration_of_the_lord": (8, 6, LF, WHITE, "Transfiguration"),
+    "dominic_de_guzman_priest": (8, 8, M, WHITE, "St. Dominic"),
+    "lawrence_of_rome_deacon": (8, 10, F, RED, "St. Lawrence"),
+    "clare_of_assisi_virgin": (8, 11, M, WHITE, "St. Clare"),
+    "maximilian_mary_raymund_kolbe_priest": (8, 14, M, RED, "St. Maximilian Kolbe"),
+    "assumption_of_the_blessed_virgin_mary": (8, 15, S, WHITE, "Assumption of Mary"),
+    "bernard_of_clairvaux_abbot": (8, 20, M, WHITE, "St. Bernard"),
+    "pius_x_pope": (8, 21, M, WHITE, "St. Pius X"),
+    "queenship_of_the_blessed_virgin_mary": (8, 22, M, WHITE, "Queenship of Mary"),
+    "bartholomew_apostle": (8, 24, F, RED, "St. Bartholomew"),
+    "monica_of_hippo": (8, 27, M, WHITE, "St. Monica"),
+    "augustine_of_hippo_bishop": (8, 28, M, WHITE, "St. Augustine"),
+    "passion_of_saint_john_the_baptist": (8, 29, M, RED, "Passion of John Bapt."),
+    "gregory_i_the_great_pope": (9, 3, M, WHITE, "St. Gregory the Great"),
+    "nativity_of_the_blessed_virgin_mary": (9, 8, F, WHITE, "Nativity of Mary"),
+    "peter_claver_priest": (9, 9, PM, WHITE, "St. Peter Claver"),
+    "john_chrysostom_bishop": (9, 13, M, WHITE, "St. John Chrysostom"),
+    "exaltation_of_the_holy_cross": (9, 14, LF, RED, "Exaltation of Cross"),
+    "our_lady_of_sorrows": (9, 15, M, WHITE, "Our Lady of Sorrows"),
+    "cornelius_i_pope_and_cyprian_of_carthage_bishop_martyrs":
+        (9, 16, M, RED, "Sts. Cornelius & Cyprian"),
+    "andrew_kim_tae_gon_priest_paul_chong_ha_sang_and_companions_martyrs":
+        (9, 20, M, RED, "Sts. Andrew Kim & Co."),
+    "matthew_apostle": (9, 21, F, RED, "St. Matthew"),
+    "pius_francesco_forgione_priest": (9, 23, M, WHITE, "St. Padre Pio"),
+    "vincent_de_paul_priest": (9, 27, M, WHITE, "St. Vincent de Paul"),
+    "michael_gabriel_and_raphael_archangels": (9, 29, F, WHITE, "Archangels"),
+    "jerome_of_stridon_priest": (9, 30, M, WHITE, "St. Jerome"),
+    "therese_of_the_child_jesus_and_the_holy_face_of_lisieux_virgin":
+        (10, 1, M, WHITE, "St. Therese"),
+    "holy_guardian_angels": (10, 2, M, WHITE, "Guardian Angels"),
+    "francis_of_assisi": (10, 4, M, WHITE, "St. Francis of Assisi"),
+    "our_lady_of_the_rosary": (10, 7, M, WHITE, "Our Lady of Rosary"),
+    "teresa_of_jesus_of_avila_virgin": (10, 15, M, WHITE, "St. Teresa of Avila"),
+    "ignatius_of_antioch_bishop": (10, 17, M, RED, "St. Ignatius Antioch"),
+    "luke_evangelist": (10, 18, F, RED, "St. Luke"),
+    "john_de_brebeuf_isaac_jogues_priests_and_companions_martyrs":
+        (10, 19, PM, RED, "Sts. Jogues & Brebeuf"),
+    "simon_and_jude_apostles": (10, 28, F, RED, "Sts. Simon & Jude"),
+    "all_saints": (11, 1, S, WHITE, "All Saints"),
+    "commemoration_of_all_the_faithful_departed": (11, 2, S, VIOLET, "All Souls"),
+    "charles_borromeo_bishop": (11, 4, M, WHITE, "St. Charles Borromeo"),
+    "dedication_of_the_lateran_basilica": (11, 9, LF, WHITE, "Lateran Basilica"),
+    "leo_i_the_great_pope": (11, 10, M, WHITE, "St. Leo the Great"),
+    "martin_of_tours_bishop": (11, 11, M, WHITE, "St. Martin of Tours"),
+    "josaphat_kuntsevych_bishop": (11, 12, M, RED, "St. Josaphat"),
+    "frances_xavier_cabrini_virgin": (11, 13, PM, WHITE, "St. Frances Cabrini"),
+    "elizabeth_of_hungary_religious": (11, 17, M, WHITE, "St. Elizabeth Hungary"),
+    "presentation_of_the_blessed_virgin_mary": (11, 21, M, WHITE, "Presentation of Mary"),
+    "cecilia_of_rome_virgin": (11, 22, M, RED, "St. Cecilia"),
+    "andrew_dung_lac_priest_and_companions_martyrs": (11, 24, M, RED, "St. Andrew Dung-Lac"),
+    "andrew_apostle": (11, 30, F, RED, "St. Andrew"),
+    "francis_xavier_priest": (12, 3, M, WHITE, "St. Francis Xavier"),
+    "ambrose_of_milan_bishop": (12, 7, M, WHITE, "St. Ambrose"),
+    "immaculate_conception_of_the_blessed_virgin_mary": (12, 8, S, WHITE, "Immaculate Conception"),
+    "our_lady_of_guadalupe": (12, 12, PF, WHITE, "Our Lady of Guadalupe"),
+    "lucy_of_syracuse_virgin": (12, 13, M, RED, "St. Lucy"),
+    "john_of_the_cross_priest": (12, 14, M, WHITE, "St. John of the Cross"),
+    "stephen_the_first_martyr": (12, 26, F, RED, "St. Stephen"),
+    "john_apostle": (12, 27, F, WHITE, "St. John, Apostle"),
+    "holy_innocents_martyrs": (12, 28, F, RED, "Holy Innocents"),
+}
+
+# Celebrations of the Proper of Time and other computed days: key -> (precedence, color, name)
+TEMPORAL = {
+    "nativity_of_the_lord": (MAJOR_2, WHITE, "Christmas"),
+    "holy_family_of_jesus_mary_and_joseph": (LORD_FEAST_5, WHITE, "Holy Family"),
+    "mary_mother_of_god": (SOLEMNITY_3, WHITE, "Mary, Mother of God"),
+    "epiphany_of_the_lord": (MAJOR_2, WHITE, "Epiphany"),
+    "baptism_of_the_lord": (LORD_FEAST_5, WHITE, "Baptism of the Lord"),
+    "ash_wednesday": (MAJOR_2, VIOLET, "Ash Wednesday"),
+    "palm_sunday_of_the_passion_of_the_lord": (MAJOR_2, RED, "Palm Sunday"),
+    "holy_thursday": (MAJOR_2, VIOLET, "Holy Thursday"),
+    "friday_of_the_passion_of_the_lord": (TRIDUUM_1, RED, "Good Friday"),
+    "holy_saturday": (TRIDUUM_1, VIOLET, "Holy Saturday"),
+    "easter_sunday": (TRIDUUM_1, WHITE, "Easter Sunday"),
+    "easter_octave": (MAJOR_2, WHITE, "Easter Octave"),
+    "divine_mercy_sunday": (MAJOR_2, WHITE, "Divine Mercy Sunday"),
+    "ascension_of_the_lord": (MAJOR_2, WHITE, "Ascension"),
+    "pentecost_sunday": (MAJOR_2, RED, "Pentecost"),
+    "most_holy_trinity": (SOLEMNITY_3, WHITE, "Holy Trinity"),
+    "most_holy_body_and_blood_of_christ": (SOLEMNITY_3, WHITE, "Corpus Christi"),
+    "most_sacred_heart_of_jesus": (SOLEMNITY_3, WHITE, "Sacred Heart"),
+    "our_lord_jesus_christ_king_of_the_universe": (SOLEMNITY_3, WHITE, "Christ the King"),
+    "christmas_octave": (PRIVILEGED_WEEKDAY_9, WHITE, "Christmas Octave"),
+    "gaudete_sunday": (MAJOR_2, ROSE, "Gaudete Sunday"),
+    "laetare_sunday": (MAJOR_2, ROSE, "Laetare Sunday"),
+    "immaculate_heart_of_mary": (MEMORIAL_10, WHITE, "Immaculate Heart"),
+    "mary_mother_of_the_church": (MEMORIAL_10, WHITE, "Mary, Mother of Church"),
+    "day_of_prayer_for_the_legal_protection_of_unborn_children":
+        (OBSERVANCE_11_5, VIOLET, "Prayer for the Unborn"),
+}
+
+DAY = dt.timedelta(days=1)
+
+
+def easter(y):
+    a, b, c = y % 19, y // 100, y % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l_ = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l_) // 451
+    month = (h + l_ - 7 * m + 114) // 31
+    day = (h + l_ - 7 * m + 114) % 31 + 1
+    return dt.date(y, month, day)
+
+
+def sun0(d):
+    """Day of week with Sunday = 0."""
+    return (d.weekday() + 1) % 7
+
+
+def sunday_on_or_before(d):
+    return d - sun0(d) * DAY
+
+
+def advent1(y):
+    xmas = dt.date(y, 12, 25)
+    return xmas - (sun0(xmas) or 7) * DAY - 21 * DAY
+
+
+class Year:
+    """Key dates of civil year y."""
+
+    def __init__(self, y):
+        self.y = y
+        e = self.easter = easter(y)
+        self.ash = e - 46 * DAY
+        self.lent1 = e - 42 * DAY
+        self.palm = e - 7 * DAY
+        self.holy_thu = e - 3 * DAY
+        self.divine_mercy = e + 7 * DAY
+        self.ascension = e + 42 * DAY          # transferred to Sunday
+        self.pentecost = e + 49 * DAY
+        self.advent1 = advent1(y)
+        self.christ_king = self.advent1 - 7 * DAY
+        # Epiphany: Sunday between Jan 2 and Jan 8.
+        jan2 = dt.date(y, 1, 2)
+        self.epiphany = jan2 + ((7 - sun0(jan2)) % 7) * DAY
+        # Baptism: Sunday after Epiphany, or Monday when Epiphany is Jan 7 or 8.
+        self.baptism = self.epiphany + (DAY if self.epiphany.day >= 7 else 7 * DAY)
+        # Holy Family: Sunday in the Christmas octave, else Dec 30.
+        dec26 = dt.date(y, 12, 26)
+        hf = dec26 + ((7 - sun0(dec26)) % 7) * DAY
+        self.holy_family = hf if hf.day <= 31 and hf.month == 12 else dt.date(y, 12, 30)
+
+
+def temporal(d, Y):
+    """(season, week, precedence, color, celebration key or None) for date d."""
+    e = Y.easter
+    if d >= Y.advent1 and d < dt.date(d.year, 12, 25):
+        week = 1 + (sunday_on_or_before(d) - Y.advent1).days // 7
+        if sun0(d) == 0:
+            if week == 3:
+                return ADVENT, week, MAJOR_2, ROSE, "gaudete_sunday"
+            return ADVENT, week, MAJOR_2, VIOLET, None
+        prec = PRIVILEGED_WEEKDAY_9 if d.day >= 17 and d.month == 12 else WEEKDAY_13
+        return ADVENT, week, prec, VIOLET, None
+    if d.month == 12 and d.day >= 25:
+        if d.day == 25:
+            return CHRISTMAS, 0, MAJOR_2, WHITE, "nativity_of_the_lord"
+        if d == Y.holy_family:
+            return CHRISTMAS, 0, LORD_FEAST_5, WHITE, "holy_family_of_jesus_mary_and_joseph"
+        return CHRISTMAS, 0, PRIVILEGED_WEEKDAY_9, WHITE, "christmas_octave"
+    if d <= Y.baptism:
+        if d.day == 1 and d.month == 1:
+            return CHRISTMAS, 0, SOLEMNITY_3, WHITE, "mary_mother_of_god"
+        if d == Y.epiphany:
+            return CHRISTMAS, 0, MAJOR_2, WHITE, "epiphany_of_the_lord"
+        if d == Y.baptism:
+            return CHRISTMAS, 0, LORD_FEAST_5, WHITE, "baptism_of_the_lord"
+        return CHRISTMAS, 0, SUNDAY_6 if sun0(d) == 0 else WEEKDAY_13, WHITE, None
+    if d < Y.ash:
+        week = 1 + (sunday_on_or_before(d) - sunday_on_or_before(Y.baptism)).days // 7
+        return ORDINARY, week, SUNDAY_6 if sun0(d) == 0 else WEEKDAY_13, GREEN, None
+    if d < Y.palm:
+        week = 0 if d < Y.lent1 else 1 + (sunday_on_or_before(d) - Y.lent1).days // 7
+        if d == Y.ash:
+            return LENT, 0, MAJOR_2, VIOLET, "ash_wednesday"
+        if sun0(d) == 0:
+            if week == 4:
+                return LENT, week, MAJOR_2, ROSE, "laetare_sunday"
+            return LENT, week, MAJOR_2, VIOLET, None
+        return LENT, week, PRIVILEGED_WEEKDAY_9, VIOLET, None
+    if d <= Y.holy_thu:
+        if d == Y.holy_thu:
+            return LENT, 6, MAJOR_2, VIOLET, "holy_thursday"   # Triduum begins at the evening Mass
+        if d == Y.palm:
+            return LENT, 6, MAJOR_2, RED, "palm_sunday_of_the_passion_of_the_lord"
+        return LENT, 6, MAJOR_2, VIOLET, None
+    if d < e:
+        key = {1: "friday_of_the_passion_of_the_lord", 2: "holy_saturday"}[(d - Y.holy_thu).days]
+        return (TRIDUUM, 0) + TEMPORAL[key][:2] + (key,)
+    if d <= Y.pentecost:
+        week = 1 + (sunday_on_or_before(d) - e).days // 7
+        if d == e:
+            return EASTER, 1, TRIDUUM_1, WHITE, "easter_sunday"
+        if d < Y.divine_mercy:
+            return EASTER, 1, MAJOR_2, WHITE, "easter_octave"
+        for key, when in (("divine_mercy_sunday", Y.divine_mercy), ("ascension_of_the_lord", Y.ascension),
+                          ("pentecost_sunday", Y.pentecost)):
+            if d == when:
+                return (EASTER, week) + TEMPORAL[key][:2] + (key,)
+        return EASTER, week, MAJOR_2 if sun0(d) == 0 else WEEKDAY_13, WHITE, None
+    # Ordinary Time after Pentecost: numbered back from Christ the King (week 34).
+    week = 34 - (Y.christ_king - sunday_on_or_before(d)).days // 7
+    for key, when in (("most_holy_trinity", e + 56 * DAY), ("most_holy_body_and_blood_of_christ", e + 63 * DAY),
+                      ("most_sacred_heart_of_jesus", e + 68 * DAY),
+                      ("our_lord_jesus_christ_king_of_the_universe", Y.christ_king)):
+        if d == when:
+            return (ORDINARY, week) + TEMPORAL[key][:2] + (key,)
+    return ORDINARY, week, SUNDAY_6 if sun0(d) == 0 else WEEKDAY_13, GREEN, None
+
+
+def sanctoral_dates(Y):
+    """date -> list of (key, precedence, color) for civil year Y, with transfers applied."""
+    out = {}
+
+    def add(d, key, prec, color):
+        out.setdefault(d, []).append((key, prec, color))
+
+    for key, (m, day, prec, color, _name) in SANCTORAL.items():
+        d = dt.date(Y.y, m, day)
+        if key == "joseph_spouse_of_mary":
+            if Y.palm <= d <= Y.divine_mercy:
+                d = Y.palm - DAY            # Saturday before Palm Sunday
+            elif sun0(d) == 0:
+                d += DAY
+        elif key == "annunciation_of_the_lord":
+            if Y.palm <= d <= Y.divine_mercy:
+                d = Y.divine_mercy + DAY    # Monday after Divine Mercy Sunday
+            elif sun0(d) == 0 and Y.ash <= d:
+                d += DAY
+        elif key == "immaculate_conception_of_the_blessed_virgin_mary" and sun0(d) == 0:
+            d += DAY                        # Sunday of Advent wins; moved to Monday
+        elif key == "nativity_of_john_the_baptist" and d == Y.easter + 68 * DAY:
+            d -= DAY                        # Sacred Heart wins; anticipated (2022 precedent)
+        add(d, key, prec, color)
+
+    add(Y.pentecost + DAY, "mary_mother_of_the_church", MEMORIAL_10, WHITE)
+    add(Y.easter + 69 * DAY, "immaculate_heart_of_mary", MEMORIAL_10, WHITE)
+    unborn = dt.date(Y.y, 1, 22)
+    add(unborn + DAY if sun0(unborn) == 0 else unborn,
+        "day_of_prayer_for_the_legal_protection_of_unborn_children", OBSERVANCE_11_5, VIOLET)
+    return out
+
+
+def litday(d, Y=None, sanct=None):
+    Y = Y or Year(d.year)
+    sanct = sanct if sanct is not None else sanctoral_dates(Y)
+    season, week, prec, color, key = temporal(d, Y)
+    winner = (prec, key, color)
+    for skey, sprec, scolor in sanct.get(d, []):
+        # Memorials yield to privileged weekdays (late Advent, Christmas octave, Lent).
+        if sprec >= MEMORIAL_10 and prec <= PRIVILEGED_WEEKDAY_9:
+            continue
+        # Moveable Marian memorials win over a fixed memorial on the same day
+        # (Mary, Mother of the Church: CDW 2018; Immaculate Heart: as romcal).
+        moveable_memorial = skey in ("mary_mother_of_the_church", "immaculate_heart_of_mary")
+        if sprec < winner[0] or (moveable_memorial and winner[0] >= MEMORIAL_10):
+            # The US Day of Prayer keeps the day's color (white or violet Mass is optional).
+            winner = (sprec, skey, color if sprec == OBSERVANCE_11_5 else scolor)
+        elif sprec <= SOLEMNITY_3:
+            raise ValueError(f"{d}: solemnity {skey} impeded by {winner[1]} with no transfer rule")
+    prec, key, color = winner
+
+    lit_year = d.year + 1 if d >= Y.advent1 else d.year
+    flags = 0
+    is_sunday = sun0(d) == 0
+    if not is_sunday:
+        if key == "nativity_of_the_lord" or (
+                key == "immaculate_conception_of_the_blessed_virgin_mary" and d.day == 8):
+            flags |= OBLIGATION         # not when transferred to Monday Dec 9
+        elif key in ("mary_mother_of_god", "assumption_of_the_blessed_virgin_mary", "all_saints") \
+                and sun0(d) not in (1, 6):
+            flags |= OBLIGATION         # US: abrogated when on a Saturday or Monday
+    if key in ("ash_wednesday", "friday_of_the_passion_of_the_lord"):
+        flags |= FAST | ABSTINENCE
+    elif sun0(d) == 5 and season == LENT and prec > SOLEMNITY_3:
+        flags |= ABSTINENCE
+    return {
+        "date": d.isoformat(), "season": season, "week": week, "color": color, "key": key,
+        "flags": flags, "sunday_cycle": "CAB"[lit_year % 3], "weekday_cycle": 1 if lit_year % 2 else 2,
+    }
+
+
+def calendar(first=FIRST_YEAR, last=LAST_YEAR):
+    days = []
+    for y in range(first, last + 1):
+        Y = Year(y)
+        sanct = sanctoral_dates(Y)
+        d = dt.date(y, 1, 1)
+        while d.year == y:
+            days.append(litday(d, Y, sanct))
+            d += DAY
+    return days
+
+
+def display_name(key):
+    if key is None:
+        return ""
+    return SANCTORAL[key][4] if key in SANCTORAL else TEMPORAL[key][2]
+
+
+B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+
+def generate():
+    days = calendar()
+    names = [""] + sorted({display_name(d["key"]) for d in days if d["key"]})
+    for n in names:
+        assert "|" not in n and len(n) <= 24, n
+    index = {n: i for i, n in enumerate(names)}
+    assert len(names) < 256
+    per_year = {}
+    for d in days:
+        v = (index[display_name(d["key"])]
+             | d["season"] << 8 | d["week"] << 11 | d["color"] << 17 | d["flags"] << 20
+             | "ABC".index(d["sunday_cycle"]) << 23 | (d["weekday_cycle"] - 1) << 25)
+        enc = "".join(B64[(v >> s) & 63] for s in (24, 18, 12, 6, 0))
+        per_year.setdefault(int(d["date"][:4]), []).append(enc)
+
+    os.makedirs(os.path.join(ROOT, "resources", "liturgy"), exist_ok=True)
+    with open(os.path.join(ROOT, "resources", "liturgy", "liturgy.xml"), "w") as f:
+        f.write("<!-- Generated by tools/liturgy.py. Do not edit. -->\n<strings>\n")
+        f.write(f'    <string id="LitNames">{"|".join(names).replace("&", "&amp;")}</string>\n')
+        for y, codes in per_year.items():
+            f.write(f'    <string id="Lit{y}">{"".join(codes)}</string>\n')
+        f.write("</strings>\n")
+    with open(os.path.join(ROOT, "source", "LiturgyData.mc"), "w") as f:
+        f.write("// Generated by tools/liturgy.py. Do not edit.\n")
+        f.write("import Toybox.WatchUi;\n\nmodule LiturgyData {\n")
+        f.write(f"    const FIRST_YEAR = {FIRST_YEAR};\n    const LAST_YEAR = {LAST_YEAR};\n\n")
+        f.write("    // Encoded days for one year (5 chars per day), or null when out of range.\n")
+        f.write("    function yearCodes(year) {\n")
+        for y in per_year:
+            f.write(f"        if (year == {y}) {{ return WatchUi.loadResource(Rez.Strings.Lit{y}); }}\n")
+        f.write("        return null;\n    }\n\n")
+        f.write("    function names() {\n        return WatchUi.loadResource(Rez.Strings.LitNames);\n    }\n}\n")
+    print(f"Wrote {len(days)} days ({FIRST_YEAR}-{LAST_YEAR}), {len(names) - 1} celebration names.")
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "generate"
+    if cmd == "generate":
+        generate()
+    elif cmd == "dump":
+        with open(sys.argv[2], "w") as f:
+            json.dump(calendar(), f, indent=0)
+    elif cmd == "show":
+        d = dt.date.fromisoformat(sys.argv[2])
+        day = litday(d)
+        day["name"] = display_name(day["key"])
+        day["season"] = SEASON_NAMES[day["season"]]
+        day["color"] = COLOR_NAMES[day["color"]]
+        print(json.dumps(day, indent=1))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

@@ -4,23 +4,41 @@ Layout modeled on the "Data Lover" face from the Connect IQ store. Original code
 
 ```
         ╭──── 24h day/night arc (accent = daylight, white tick = now) ────╮
-                              ᛒ  (phone connected)
-                    ☀↑ 6:39a     ☀↓ 6:59p
-                  Fri, 23 Mar   Partly Cloudy
-                  6:04 ⁵⁷           12°C
-                       ᵃ            Olathe
-               ▟ 0      ♥ 154     50% ▭
-                  0  ▕▁▃▆█▅▃▂▁▏  5000        steps | HR chart (min-max) | goal
+                          ᛒ ✉  (phone connected, unread notifications)
+                  ☀↑ 7:09a  ◐  4:16p ☀↓   (sunrise, moon phase, sunset)
+              Tue, 1 Dec                ☁ Cloudy
+                  10:07 ⁵⁷            37°F
+                       ᵃ              Appleton
+               ▟ 4        ♥ 66        65% ▭
+                 1821  ▌Advent Wk 1      B/I     steps | liturgical day
+                       ▌Tuesday                   (color bar = liturgical color)
         ╰──────────── step-goal progress arc ────────────╯
 ```
 
 - Time follows the watch's 12/24h setting. Seconds show only while the watch is awake.
 - Temperature follows the watch's °C/°F setting.
 - Weather and location come from Garmin's weather feed (synced through your phone).
-- Sunrise and sunset are calculated on the watch from the weather location or your last GPS fix.
+- Sunrise, sunset and moon phase are calculated on the watch.
 - Floors appear only on watches with a barometer.
-- AMOLED watches (Venu, Epix, FR265/965) show a dim, shifting time-only screen in always-on mode, which protects against burn-in.
-- Settings (Connect IQ phone app → face → Settings): accent color, heart-rate chart span (30 min to 4 h).
+- AMOLED watches show a dim, shifting time-only screen in always-on mode, which protects against burn-in.
+- Settings (Connect IQ phone app → face → Settings): accent color, and "Accent follows liturgical color".
+
+## Liturgical calendar
+
+The box under the stats shows today's liturgical day, worked out on the watch with no phone needed:
+- **Line 1:** season and week (e.g. *Advent Wk 1*, *Holy Week*), plus the Sunday/weekday lectionary cycles (*B/I*).
+- **Line 2:** the solemnity, feast or obligatory memorial (e.g. *Immaculate Conception*), otherwise the weekday.
+- **Color bar:** the liturgical color (green, violet, white, red, rose).
+- **Tags:** *HDO* on non-Sunday holy days of obligation, *Fast* on Ash Wednesday and Good Friday, *Abst.* on the other Fridays of Lent.
+
+It uses the US calendar with the Province of Milwaukee rules that apply in the Diocese of Green Bay: Epiphany, Ascension and Corpus Christi are celebrated on Sunday. Optional memorials and diocesan-only feasts are not shown, except the US Day of Prayer for the Unborn (Jan 22).
+
+`tools/liturgy.py` precomputes the calendar into `resources/liturgy/liturgy.xml`. It currently covers **2026–2036**; after that the box shows "Update face". To extend it, change `FIRST_YEAR`/`LAST_YEAR` and run `python3 tools/liturgy.py generate`. Use `python3 tools/liturgy.py show 2026-12-08` to check one day.
+
+CI checks the calendar three ways:
+- The generated files are up to date.
+- Every day decodes correctly the way the watch decodes it.
+- Every day agrees with [romcal](https://github.com/romcal/romcal), an open-source liturgical calendar library. A few days where romcal itself is wrong are listed with reasons in `tools/compare_romcal.py`.
 
 ## Build and install
 

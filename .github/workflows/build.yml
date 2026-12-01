@@ -25,24 +25,26 @@ env:
   CIQ_SDK_VERSION: ${{ vars.CIQ_SDK_VERSION || '^8.0.0' }}
 
 jobs:
-  liturgy-reference:
+  liturgy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Generate romcal reference calendar
-        working-directory: tools/romcal
+      - name: Generated calendar is up to date
         run: |
-          npm install --no-audit --no-fund
-          node dump.mjs 2026 2036 > reference.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: romcal-reference
-          path: tools/romcal/reference.json
+          python3 tools/liturgy.py generate
+          git diff --exit-code -- resources/liturgy source/LiturgyData.mc
+      - name: Encoded tables decode correctly
+        run: python3 tools/test_liturgy.py
+      - name: Calendar matches romcal (US, Province of Milwaukee)
+        run: |
+          (cd tools/romcal && npm install --no-audit --no-fund && node dump.mjs 2026 2036 > reference.json)
+          python3 tools/compare_romcal.py tools/romcal/reference.json
 
   build:
+    needs: liturgy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
