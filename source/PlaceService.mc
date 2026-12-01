@@ -37,7 +37,7 @@ class PlaceService extends System.ServiceDelegate {
         );
     }
 
-    function onResponse(code, data) {
+    function onResponse(code as Number, data as Dictionary or String or Null) as Void {
         var name = null;
         if (code == 200 && data instanceof Dictionary) {
             var features = data["features"];
