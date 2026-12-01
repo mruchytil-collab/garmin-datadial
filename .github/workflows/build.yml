@@ -67,7 +67,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.Garmin/ConnectIQ
-          key: ciq-${{ env.CIQ_SDK_VERSION }}-${{ hashFiles('manifest.xml') }}
+          key: ciq-${{ env.CIQ_SDK_VERSION }}-${{ hashFiles('manifest.xml') }}-fonts
 
       - name: Accept SDK license, log in, download SDK + devices
         env:
@@ -86,7 +86,7 @@ jobs:
           fi
           connect-iq-sdk-manager login
           connect-iq-sdk-manager sdk set "$CIQ_SDK_VERSION"
-          connect-iq-sdk-manager device download --manifest=manifest.xml
+          connect-iq-sdk-manager device download --manifest=manifest.xml --include-fonts
           connect-iq-sdk-manager sdk current-path --bin >> "$GITHUB_PATH"
 
       - name: Write developer key
