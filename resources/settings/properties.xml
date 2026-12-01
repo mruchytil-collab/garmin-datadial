@@ -1,4 +1,5 @@
 <properties>
     <property id="AccentColor" type="number">6</property>
     <property id="LiturgicalAccent" type="boolean">false</property>
+    <property id="OptionalMemorials" type="boolean">false</property>
 </properties>

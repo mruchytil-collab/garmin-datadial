@@ -183,6 +183,114 @@ TEMPORAL = {
         (OBSERVANCE_11_5, VIOLET, "Prayer for the Unborn"),
 }
 
+# Optional memorials (US), shown only when the "optional memorials" setting is on.
+# (month, day) -> (romcal key of the first listed, color, short name). Same-day pairs share one entry.
+OPTIONAL = {
+    (1, 3): ("most_holy_name_of_jesus", WHITE, "Holy Name of Jesus"),
+    (1, 6): ("andre_bessette_religious", WHITE, "St. Andre Bessette"),
+    (1, 7): ("raymond_of_penyafort_priest", WHITE, "St. Raymond Penyafort"),
+    (1, 13): ("hilary_of_poitiers_bishop", WHITE, "St. Hilary"),
+    (1, 20): ("fabian_i_pope", RED, "Sts. Fabian/Sebastian"),
+    (1, 23): ("vincent_of_saragossa_deacon", RED, "St. Vincent/M. Cope"),
+    (1, 27): ("angela_merici_virgin", WHITE, "St. Angela Merici"),
+    (2, 3): ("blaise_of_sebaste_bishop", RED, "St. Blaise/Ansgar"),
+    (2, 8): ("jerome_emiliani", WHITE, "St. Jerome E./Bakhita"),
+    (2, 11): ("our_lady_of_lourdes", WHITE, "Our Lady of Lourdes"),
+    (2, 17): ("seven_holy_founders_of_the_servite_order", WHITE, "Seven Servite Founders"),
+    (2, 21): ("peter_damian_bishop", WHITE, "St. Peter Damian"),
+    (2, 27): ("gregory_of_narek_abbot", WHITE, "St. Gregory of Narek"),
+    (3, 3): ("katharine_drexel_virgin", WHITE, "St. Katharine Drexel"),
+    (3, 4): ("casimir_of_poland", WHITE, "St. Casimir"),
+    (3, 8): ("john_of_god_duarte_cidade_religious", WHITE, "St. John of God"),
+    (3, 9): ("frances_of_rome_religious", WHITE, "St. Frances of Rome"),
+    (3, 17): ("patrick_of_ireland_bishop", WHITE, "St. Patrick"),
+    (3, 18): ("cyril_of_jerusalem_bishop", WHITE, "St. Cyril of Jerusalem"),
+    (3, 23): ("turibius_of_mogrovejo_bishop", WHITE, "St. Turibius"),
+    (4, 2): ("francis_of_paola_hermit", WHITE, "St. Francis of Paola"),
+    (4, 4): ("isidore_of_seville_bishop", WHITE, "St. Isidore"),
+    (4, 5): ("vincent_ferrer_priest", WHITE, "St. Vincent Ferrer"),
+    (4, 13): ("martin_i_pope", RED, "St. Martin I"),
+    (4, 21): ("anselm_of_canterbury_bishop", WHITE, "St. Anselm"),
+    (4, 23): ("george_of_lydda_martyr", RED, "St. George/Adalbert"),
+    (4, 24): ("fidelis_of_sigmaringen_priest", RED, "St. Fidelis"),
+    (4, 28): ("peter_chanel_priest", RED, "Sts. P. Chanel/Montfort"),
+    (4, 30): ("pius_v_pope", WHITE, "St. Pius V"),
+    (5, 1): ("joseph_the_worker", WHITE, "St. Joseph the Worker"),
+    (5, 10): ("john_of_avila_priest", WHITE, "St. John Avila/Damien"),
+    (5, 12): ("nereus_of_terracina_and_achilleus_of_terracina_martyrs", RED, "Sts. Nereus/Pancras"),
+    (5, 13): ("our_lady_of_fatima", WHITE, "Our Lady of Fatima"),
+    (5, 15): ("isidore_the_farmer", WHITE, "St. Isidore the Farmer"),
+    (5, 18): ("john_i_pope", RED, "St. John I"),
+    (5, 20): ("bernardine_of_siena_priest", WHITE, "St. Bernardine"),
+    (5, 21): ("christopher_magallanes_priest_and_companions_martyrs", RED, "St. C. Magallanes & Co."),
+    (5, 22): ("rita_of_cascia_religious", WHITE, "St. Rita of Cascia"),
+    (5, 25): ("bede_the_venerable_priest", WHITE, "St. Bede/Gregory VII"),
+    (5, 27): ("augustine_of_canterbury_bishop", WHITE, "St. Augustine Canterb."),
+    (5, 29): ("paul_vi_pope", WHITE, "St. Paul VI"),
+    (6, 2): ("marcellinus_of_rome_and_peter_the_exorcist_martyrs", RED, "Sts. Marcellinus & Peter"),
+    (6, 6): ("norbert_of_xanten_bishop", WHITE, "St. Norbert"),
+    (6, 9): ("ephrem_the_syrian_deacon", WHITE, "St. Ephrem"),
+    (6, 19): ("romuald_of_ravenna_abbot", WHITE, "St. Romuald"),
+    (6, 22): ("paulinus_of_nola_bishop", WHITE, "Sts. Fisher & More"),
+    (6, 27): ("cyril_of_alexandria_bishop", WHITE, "St. Cyril of Alexandria"),
+    (6, 30): ("first_martyrs_of_the_holy_roman_church", RED, "First Martyrs of Rome"),
+    (7, 1): ("junipero_serra_priest", WHITE, "St. Junipero Serra"),
+    (7, 4): ("independence_day", WHITE, "Independence Day"),
+    (7, 5): ("elizabeth_of_portugal", WHITE, "St. Elizabeth Portugal"),
+    (7, 6): ("maria_goretti_virgin", RED, "St. Maria Goretti"),
+    (7, 9): ("augustine_zhao_rong_priest_and_companions_martyrs", RED, "St. Augustine Zhao Rong"),
+    (7, 13): ("henry_ii_emperor", WHITE, "St. Henry"),
+    (7, 16): ("our_lady_of_mount_carmel", WHITE, "Our Lady of Mt. Carmel"),
+    (7, 18): ("camillus_de_lellis_priest", WHITE, "St. Camillus"),
+    (7, 20): ("apollinaris_of_ravenna_bishop", RED, "St. Apollinaris"),
+    (7, 21): ("lawrence_of_brindisi_priest", WHITE, "St. Lawrence Brindisi"),
+    (7, 23): ("bridget_of_sweden_religious", WHITE, "St. Bridget"),
+    (7, 24): ("sharbel_makhluf_priest", WHITE, "St. Sharbel"),
+    (7, 30): ("peter_chrysologus_bishop", WHITE, "St. Peter Chrysologus"),
+    (8, 2): ("eusebius_of_vercelli_bishop", WHITE, "St. Eusebius/Eymard"),
+    (8, 5): ("dedication_of_the_basilica_of_saint_mary_major", WHITE, "St. Mary Major"),
+    (8, 7): ("sixtus_ii_pope_and_companions_martyrs", RED, "St. Sixtus II/Cajetan"),
+    (8, 9): ("teresa_benedicta_of_the_cross_stein_virgin", RED, "St. Teresa Benedicta"),
+    (8, 12): ("jane_frances_de_chantal_religious", WHITE, "St. Jane de Chantal"),
+    (8, 13): ("pontian_i_pope_and_hippolytus_of_rome_priest", RED, "Sts. Pontian/Hippolytus"),
+    (8, 16): ("stephen_i_of_hungary", WHITE, "St. Stephen of Hungary"),
+    (8, 19): ("john_eudes_priest", WHITE, "St. John Eudes"),
+    (8, 23): ("rose_of_lima_virgin", WHITE, "St. Rose of Lima"),
+    (8, 25): ("louis_ix_of_france", WHITE, "St. Louis/Calasanz"),
+    (9, 5): ("teresa_of_calcutta_virgin", WHITE, "St. Teresa of Calcutta"),
+    (9, 12): ("most_holy_name_of_mary", WHITE, "Holy Name of Mary"),
+    (9, 17): ("hildegard_of_bingen_abbess", WHITE, "St. Hildegard/Bellarmine"),
+    (9, 19): ("januarius_i_of_benevento_bishop", RED, "St. Januarius"),
+    (9, 26): ("cosmas_of_cilicia_and_damian_of_cilicia_martyrs", RED, "Sts. Cosmas & Damian"),
+    (9, 28): ("wenceslaus_i_of_bohemia_martyr", RED, "St. Wenceslaus/L. Ruiz"),
+    (10, 5): ("faustina_kowalska_virgin", WHITE, "St. Faustina"),
+    (10, 6): ("bruno_of_cologne_priest", WHITE, "St. Bruno"),
+    (10, 9): ("denis_of_paris_bishop_and_companions_martyrs", RED, "St. Denis/J.H. Newman"),
+    (10, 11): ("john_xxiii_pope", WHITE, "St. John XXIII"),
+    (10, 14): ("callistus_i_pope", RED, "St. Callistus I"),
+    (10, 16): ("hedwig_of_silesia_religious", WHITE, "St. Hedwig/M.M. Alacoque"),
+    (10, 20): ("paul_of_the_cross_priest", WHITE, "St. Paul of the Cross"),
+    (10, 22): ("john_paul_ii_pope", WHITE, "St. John Paul II"),
+    (10, 23): ("john_of_capistrano_priest", WHITE, "St. John Capistrano"),
+    (10, 24): ("anthony_mary_claret_bishop", WHITE, "St. Anthony M. Claret"),
+    (11, 3): ("martin_de_porres_religious", WHITE, "St. Martin de Porres"),
+    (11, 15): ("albert_the_great_bishop", WHITE, "St. Albert the Great"),
+    (11, 16): ("margaret_of_scotland", WHITE, "St. Margaret/Gertrude"),
+    (11, 18): ("dedication_of_the_basilicas_of_saints_peter_and_paul_apostles", WHITE,
+               "Basilicas Peter & Paul"),
+    (11, 23): ("clement_i_pope", RED, "St. Clement/Bl. M. Pro"),
+    (11, 25): ("catherine_of_alexandria_virgin", RED, "St. Catherine Alexandria"),
+    (12, 4): ("john_damascene_priest", WHITE, "St. John Damascene"),
+    (12, 6): ("nicholas_of_myra_bishop", WHITE, "St. Nicholas"),
+    (12, 9): ("juan_diego_cuauhtlatoatzin", WHITE, "St. Juan Diego"),
+    (12, 10): ("our_lady_of_loreto", WHITE, "Our Lady of Loreto"),
+    (12, 11): ("damasus_i_pope", WHITE, "St. Damasus I"),
+    (12, 21): ("peter_canisius_priest", WHITE, "St. Peter Canisius"),
+    (12, 23): ("john_of_kanty_priest", WHITE, "St. John of Kanty"),
+    (12, 29): ("thomas_becket_bishop", RED, "St. Thomas Becket"),
+    (12, 31): ("sylvester_i_pope", WHITE, "St. Sylvester I"),
+}
+
 DAY = dt.timedelta(days=1)
 
 
@@ -340,14 +448,34 @@ def sanctoral_dates(Y):
     return out
 
 
+def thanksgiving(y):
+    """Fourth Thursday of November."""
+    nov1 = dt.date(y, 11, 1)
+    return nov1 + ((4 - sun0(nov1)) % 7) * DAY + 21 * DAY
+
+
+def opt_name(key):
+    if key is None:
+        return ""
+    if key == "thanksgiving_day":
+        return "Thanksgiving"
+    if key in SANCTORAL:
+        return SANCTORAL[key][4]
+    return next(v[2] for v in OPTIONAL.values() if v[0] == key)
+
+
 def litday(d, Y=None, sanct=None):
     Y = Y or Year(d.year)
     sanct = sanct if sanct is not None else sanctoral_dates(Y)
     season, week, prec, color, key = temporal(d, Y)
     winner = (prec, key, color)
+    commemorated = None
     for skey, sprec, scolor in sanct.get(d, []):
-        # Memorials yield to privileged weekdays (late Advent, Christmas octave, Lent).
+        # Memorials yield to privileged weekdays (late Advent, Christmas octave, Lent);
+        # they may still be kept as optional commemorations.
         if sprec >= MEMORIAL_10 and prec <= PRIVILEGED_WEEKDAY_9:
+            if prec == PRIVILEGED_WEEKDAY_9 and sprec < OBSERVANCE_11_5:
+                commemorated = commemorated or skey
             continue
         # Moveable Marian memorials win over a fixed memorial on the same day
         # (Mary, Mother of the Church: CDW 2018; Immaculate Heart: as romcal).
@@ -358,6 +486,16 @@ def litday(d, Y=None, sanct=None):
         elif sprec <= SOLEMNITY_3:
             raise ValueError(f"{d}: solemnity {skey} impeded by {winner[1]} with no transfer rule")
     prec, key, color = winner
+
+    # Optional memorial for the "optional memorials" setting: only on weekdays that
+    # have no higher celebration (or a privileged weekday, as a commemoration).
+    opt = None
+    if sun0(d) != 0 and prec >= PRIVILEGED_WEEKDAY_9 and key is None:
+        opt = commemorated
+        if opt is None and d == thanksgiving(d.year):
+            opt = "thanksgiving_day"
+        if opt is None and (d.month, d.day) in OPTIONAL:
+            opt = OPTIONAL[(d.month, d.day)][0]
 
     lit_year = d.year + 1 if d >= Y.advent1 else d.year
     flags = 0
@@ -374,7 +512,7 @@ def litday(d, Y=None, sanct=None):
     elif sun0(d) == 5 and season == LENT and prec > SOLEMNITY_3:
         flags |= ABSTINENCE
     return {
-        "date": d.isoformat(), "season": season, "week": week, "color": color, "key": key,
+        "date": d.isoformat(), "season": season, "week": week, "color": color, "key": key, "opt": opt,
         "flags": flags, "sunday_cycle": "CAB"[lit_year % 3], "weekday_cycle": 1 if lit_year % 2 else 2,
     }
 
@@ -407,18 +545,24 @@ def generate():
         assert "|" not in n and len(n) <= 24, n
     index = {n: i for i, n in enumerate(names)}
     assert len(names) < 256
+    opt_names = [""] + sorted({opt_name(d["opt"]) for d in days if d["opt"]})
+    for n in opt_names:
+        assert "|" not in n and len(n) <= 24, n
+    opt_index = {n: i for i, n in enumerate(opt_names)}
     per_year = {}
     for d in days:
         v = (index[display_name(d["key"])]
              | d["season"] << 8 | d["week"] << 11 | d["color"] << 17 | d["flags"] << 20
              | "ABC".index(d["sunday_cycle"]) << 23 | (d["weekday_cycle"] - 1) << 25)
-        enc = "".join(B64[(v >> s) & 63] for s in (24, 18, 12, 6, 0))
+        o = opt_index[opt_name(d["opt"])]
+        enc = "".join(B64[(v >> s) & 63] for s in (24, 18, 12, 6, 0)) + B64[o >> 6] + B64[o & 63]
         per_year.setdefault(int(d["date"][:4]), []).append(enc)
 
     os.makedirs(os.path.join(ROOT, "resources", "liturgy"), exist_ok=True)
     with open(os.path.join(ROOT, "resources", "liturgy", "liturgy.xml"), "w") as f:
         f.write("<!-- Generated by tools/liturgy.py. Do not edit. -->\n<strings>\n")
         f.write(f'    <string id="LitNames">{"|".join(names).replace("&", "&amp;")}</string>\n')
+        f.write(f'    <string id="LitOptNames">{"|".join(opt_names).replace("&", "&amp;")}</string>\n')
         for y, codes in per_year.items():
             f.write(f'    <string id="Lit{y}">{"".join(codes)}</string>\n')
         f.write("</strings>\n")
@@ -426,13 +570,15 @@ def generate():
         f.write("// Generated by tools/liturgy.py. Do not edit.\n")
         f.write("import Toybox.WatchUi;\n\nmodule LiturgyData {\n")
         f.write(f"    const FIRST_YEAR = {FIRST_YEAR};\n    const LAST_YEAR = {LAST_YEAR};\n\n")
-        f.write("    // Encoded days for one year (5 chars per day), or null when out of range.\n")
+        f.write("    // Encoded days for one year (7 chars per day), or null when out of range.\n")
         f.write("    function yearCodes(year) {\n")
         for y in per_year:
             f.write(f"        if (year == {y}) {{ return WatchUi.loadResource(Rez.Strings.Lit{y}); }}\n")
         f.write("        return null;\n    }\n\n")
-        f.write("    function names() {\n        return WatchUi.loadResource(Rez.Strings.LitNames);\n    }\n}\n")
-    print(f"Wrote {len(days)} days ({FIRST_YEAR}-{LAST_YEAR}), {len(names) - 1} celebration names.")
+        f.write("    function names() {\n        return WatchUi.loadResource(Rez.Strings.LitNames);\n    }\n\n")
+        f.write("    function optionalNames() {\n        return WatchUi.loadResource(Rez.Strings.LitOptNames);\n    }\n}\n")
+    print(f"Wrote {len(days)} days ({FIRST_YEAR}-{LAST_YEAR}), {len(names) - 1} celebration names, "
+          f"{len(opt_names) - 1} optional memorial names.")
 
 
 def main():
@@ -446,6 +592,7 @@ def main():
         d = dt.date.fromisoformat(sys.argv[2])
         day = litday(d)
         day["name"] = display_name(day["key"])
+        day["optional"] = opt_name(day["opt"])
         day["season"] = SEASON_NAMES[day["season"]]
         day["color"] = COLOR_NAMES[day["color"]]
         print(json.dumps(day, indent=1))

@@ -5,7 +5,7 @@ module LiturgyData {
     const FIRST_YEAR = 2026;
     const LAST_YEAR = 2036;
 
-    // Encoded days for one year (5 chars per day), or null when out of range.
+    // Encoded days for one year (7 chars per day), or null when out of range.
     function yearCodes(year) {
         if (year == 2026) { return WatchUi.loadResource(Rez.Strings.Lit2026); }
         if (year == 2027) { return WatchUi.loadResource(Rez.Strings.Lit2027); }
@@ -23,5 +23,9 @@ module LiturgyData {
 
     function names() {
         return WatchUi.loadResource(Rez.Strings.LitNames);
+    }
+
+    function optionalNames() {
+        return WatchUi.loadResource(Rez.Strings.LitOptNames);
     }
 }

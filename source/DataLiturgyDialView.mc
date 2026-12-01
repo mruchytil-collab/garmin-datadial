@@ -55,6 +55,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     private var _timeFont = Graphics.FONT_NUMBER_HOT;
     private var _baseAccent = 0xFFAAAA;
     private var _litAccent = false;
+    private var _showOptional = false;
 
     // Cached data, refreshed once per minute (cheap to draw, expensive to fetch).
     private var _lastMinute = -1;
@@ -89,6 +90,11 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             _baseAccent = ACCENTS[a];
         }
         _litAccent = Application.Properties.getValue("LiturgicalAccent") == true;
+        var showOptional = Application.Properties.getValue("OptionalMemorials") == true;
+        if (showOptional != _showOptional) {
+            _showOptional = showOptional;
+            _litDay = -1;   // reload today's entry with or without the optional memorial
+        }
         applyAccent();
         _lastMinute = -1;   // force data refresh
     }
@@ -363,25 +369,37 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         drawBattery(dc, bx + dc.getTextWidthInPixels(pct, font) + 6, y - s / 3, s + s / 3, (s * 2) / 3, batt);
     }
 
-    // steps | [color bar] season + week, cycles / celebration or weekday, fast/HDO tag
+    // Steps and goal sit at the two ends of the step-progress arc, so the arc reads
+    // from one to the other. The liturgy box above them gets the full width.
+    function drawStepsRow(dc, act) {
+        var font = Graphics.FONT_XTINY;
+        var y = (_h * 0.885).toNumber();
+        var steps = act.steps == null ? 0 : act.steps;
+        var goal = act.stepGoal == null ? 0 : act.stepGoal;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText((_w * 0.27).toNumber(), y, font, steps.toString(),
+                    Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText((_w * 0.73).toNumber(), y, font, goal.toString(),
+                    Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // [color bar] season + week, cycles / celebration (or optional memorial, or weekday), tag
     function drawLiturgyRow(dc, act) {
+        drawStepsRow(dc, act);
         var font = Graphics.FONT_XTINY;
         var fh = dc.getFontHeight(font);
-        var left = (_w * 0.34).toNumber();
+        var left = (_w * 0.17).toNumber();
         var top = (_h * 0.665).toNumber();
         var y1 = top + fh / 2;
         var y2 = y1 + fh;
         // Line 2 sits lower on the round screen, so it stops further from the edge.
         var right1 = (_w * 0.84).toNumber();
-        var right2 = (_w * 0.80).toNumber();
-
-        var steps = act.steps == null ? 0 : act.steps;
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left - 8, y1, font, steps.toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        var right2 = (_w * 0.81).toNumber();
 
         if (_lit == null) {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(left, y1, font, "Update face", Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(_cx, y1, font, "Update face", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
 
@@ -405,6 +423,9 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             maxW -= dc.getTextWidthInPixels(tag, font) + 6;
         }
         var name = _lit[:name];
+        if (name == null) {
+            name = _lit[:optional];
+        }
         if (name != null) {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         } else {
@@ -440,7 +461,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             return;
         }
         _litDay = key;
-        _lit = Liturgy.forDate(info.year, info.month, info.day);
+        _lit = Liturgy.forDate(info.year, info.month, info.day, _showOptional);
         _weekday = Gregorian.info(now, Time.FORMAT_LONG).day_of_week;
         applyAccent();
     }

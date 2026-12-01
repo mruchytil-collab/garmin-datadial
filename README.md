@@ -10,8 +10,9 @@ Layout modeled on the "Data Lover" face from the Connect IQ store. Original code
                   10:07 ⁵⁷            37°F
                        ᵃ              Appleton
                ▟ 4        ♥ 66        65% ▭
-                 1821  ▌Advent Wk 1      B/I     steps | liturgical day
-                       ▌Tuesday                   (color bar = liturgical color)
+            ▌Advent Wk 1                  B/I     liturgical day
+            ▌Tuesday                              (color bar = liturgical color)
+                 1821                6580         steps ... step goal
         ╰──────────── step-goal progress arc ────────────╯
 ```
 
@@ -21,7 +22,7 @@ Layout modeled on the "Data Lover" face from the Connect IQ store. Original code
 - Sunrise, sunset and moon phase are calculated on the watch.
 - Floors appear only on watches with a barometer.
 - AMOLED watches show a dim, shifting time-only screen in always-on mode, which protects against burn-in.
-- Settings (Connect IQ phone app → face → Settings): accent color, and "Accent follows liturgical color".
+- Settings (Connect IQ phone app → face → Settings): accent color, "Accent follows liturgical color", and "Show optional memorials".
 
 ## Liturgical calendar
 
@@ -31,7 +32,7 @@ The box under the stats shows today's liturgical day, worked out on the watch wi
 - **Color bar:** the liturgical color (green, violet, white, red, rose).
 - **Tags:** *HDO* on non-Sunday holy days of obligation, *Fast* on Ash Wednesday and Good Friday, *Abst.* on the other Fridays of Lent.
 
-It uses the US calendar with the Province of Milwaukee rules that apply in the Diocese of Green Bay: Epiphany, Ascension and Corpus Christi are celebrated on Sunday. Optional memorials and diocesan-only feasts are not shown, except the US Day of Prayer for the Unborn (Jan 22).
+It uses the US calendar with the Province of Milwaukee rules that apply in the Diocese of Green Bay: Epiphany, Ascension and Corpus Christi are celebrated on Sunday. Diocesan-only feasts are not included. Optional memorials appear only with the **Show optional memorials** setting on. They show on weekdays with no higher celebration. In Lent, Dec 17–24 and the Christmas octave, they also include the memorials that become optional commemorations then. The US Day of Prayer for the Unborn (Jan 22) always shows.
 
 `tools/liturgy.py` precomputes the calendar into `resources/liturgy/liturgy.xml`. It currently covers **2026–2036**; after that the box shows "Update face". To extend it, change `FIRST_YEAR`/`LAST_YEAR` and run `python3 tools/liturgy.py generate`. Use `python3 tools/liturgy.py show 2026-12-08` to check one day.
 

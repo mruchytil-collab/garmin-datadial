@@ -75,6 +75,8 @@ def main():
                 diffs.append("unborn day of prayer not in romcal's optional list")
         elif mine_key != theirs:
             diffs.append(f"celebration {mine_key} vs romcal {r['key']}")
+        if d["opt"] and not any(o.split(":")[0] == d["opt"] for o in r["others"]):
+            diffs.append(f"optional memorial {d['opt']} not in romcal's list {r['others']}")
         seasons = r["seasons"]
         if L.SEASON_NAMES[d["season"]] not in seasons:
             diffs.append(f"season {L.SEASON_NAMES[d['season']]} vs {seasons}")

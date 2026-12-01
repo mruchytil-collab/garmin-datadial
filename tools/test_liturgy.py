@@ -12,6 +12,7 @@ import liturgy as L  # noqa: E402
 xml = open(os.path.join(L.ROOT, "resources", "liturgy", "liturgy.xml")).read()
 strs = dict(re.findall(r'<string id="(\w+)">([^<]*)</string>', xml))
 names = strs["LitNames"].replace("&amp;", "&")
+opt_names = strs["LitOptNames"].replace("&amp;", "&")
 
 
 def b64(c):  # mirrors Liturgy.b64
@@ -24,7 +25,7 @@ def b64(c):  # mirrors Liturgy.b64
     return 62 if c == 43 else 63
 
 
-def name_at(i):  # mirrors Liturgy.nameAt
+def name_at(i, names=names):  # mirrors Liturgy.nameAt
     rest = names
     for _ in range(i):
         rest = rest[rest.find("|") + 1:]
@@ -40,12 +41,14 @@ for d in days:
     leap = date.year % 4 == 0 and (date.year % 100 != 0 or date.year % 400 == 0)
     doy = CUMULATIVE[date.month - 1] + date.day - 1 + (1 if date.month > 2 and leap else 0)
     v = 0
-    for ch in strs[f"Lit{date.year}"][doy * 5:doy * 5 + 5]:
+    code = strs[f"Lit{date.year}"][doy * 7:doy * 7 + 7]
+    for ch in code[:5]:
         v = (v << 6) | b64(ord(ch))
+    o = (b64(ord(code[5])) << 6) | b64(ord(code[6]))
     got = (name_at(v & 255) if v & 255 else "", (v >> 8) & 7, (v >> 11) & 63, (v >> 17) & 7,
-           (v >> 20) & 7, "ABC"[(v >> 23) & 3], ((v >> 25) & 1) + 1)
+           (v >> 20) & 7, "ABC"[(v >> 23) & 3], ((v >> 25) & 1) + 1, name_at(o, opt_names) if o else "")
     want = (L.display_name(d["key"]), d["season"], d["week"], d["color"], d["flags"],
-            d["sunday_cycle"], d["weekday_cycle"])
+            d["sunday_cycle"], d["weekday_cycle"], L.opt_name(d["opt"]))
     if got != want:
         bad += 1
         print(d["date"], "decoded", got, "expected", want)
