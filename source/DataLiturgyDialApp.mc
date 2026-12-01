@@ -15,6 +15,9 @@ class DataLiturgyDialApp extends Application.AppBase {
     }
 
     function getInitialView() {
+        // A failure message from before this start (or before an update) is stale;
+        // show the weather station name until the next lookup answers.
+        Application.Storage.deleteValue("placeStatus");
         _view = new DataLiturgyDialView();
         // Look up the town name every 30 minutes; the first time, after 5 minutes.
         if (Toybox has :Background) {
@@ -50,9 +53,13 @@ class DataLiturgyDialApp extends Application.AppBase {
                 if (_view != null) {
                     _view.setPlaceStatus(data["status"]);
                 }
+                // Failed: try again in 10 minutes rather than 30.
+                Background.registerForTemporalEvent(new Time.Duration(10 * 60));
+                WatchUi.requestUpdate();
+                return;
             }
         }
-        // Back to the regular 30-minute schedule after the first lookup.
+        // Regular 30-minute schedule after a successful lookup.
         Background.registerForTemporalEvent(new Time.Duration(30 * 60));
         WatchUi.requestUpdate();
     }
