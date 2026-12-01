@@ -111,6 +111,9 @@ jobs:
           sdkbin="$(connect-iq-sdk-manager sdk current-path --bin)"
           docker run --rm -v "$HOME/.Garmin:$HOME/.Garmin" -v "$HOME/.Garmin:/root/.Garmin" -v "$PWD:/w" -w /w ubuntu:22.04 \
             tools/sim/screenshot.sh "$sdkbin" bin/DataLiturgyDial-fenix6pro.prg fenix6pro bin/screenshot-full.png
+          monkeyc -f monkey.jungle -d fenix7 -w -y "$RUNNER_TEMP/developer_key.der" -o bin/test-fenix7.prg
+          docker run --rm -v "$HOME/.Garmin:$HOME/.Garmin" -v "$HOME/.Garmin:/root/.Garmin" -v "$PWD:/w" -w /w ubuntu:22.04 \
+            tools/sim/screenshot.sh "$sdkbin" bin/test-fenix7.prg fenix7 bin/screenshot-fenix7.png
 
       - name: Export store package (.iq)
         run: |

@@ -17,5 +17,5 @@ sleep 15
 "$sdkbin/monkeydo" "$prg" "$device" > /tmp/monkeydo.log 2>&1 &
 sleep 25
 import -window root "$out"
-echo "--- simulator log:"; tail -15 /tmp/sim.log
+echo "--- simulator log:"; grep -v "Debug: Adding duplicate" /tmp/sim.log | tail -40
 echo "--- monkeydo log:"; tail -15 /tmp/monkeydo.log
