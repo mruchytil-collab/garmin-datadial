@@ -24,6 +24,7 @@ if [ -n "${CROP:-}" ]; then
     \( -size "${size}x${size}" xc:black -fill white \
        -draw "circle $((size / 2)),$((size / 2)) $((size / 2)),1" \) \
     -compose multiply -composite "${out%.png}-screen.png"
+  convert "${out%.png}-screen.png" -filter point -resize 300% "${out%.png}-screen-3x.png"
 fi
 echo "--- simulator log:"; grep -v "Debug: Adding duplicate" /tmp/sim.log | tail -40
 echo "--- monkeydo log:"; tail -15 /tmp/monkeydo.log

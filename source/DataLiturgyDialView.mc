@@ -629,59 +629,70 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     }
 
     function iconSize(dc) {
-        return (dc.getFontHeight(Graphics.FONT_XTINY) * 0.6).toNumber();
+        return (dc.getFontHeight(Graphics.FONT_XTINY) * 0.72).toNumber();
+    }
+
+    function iconPen(s) {
+        return s >= 16 ? 2 : 1;
     }
 
     // --------------------------------------------------------------- icons
-    // All icons are drawn with primitives inside an s x s box at (x, y).
+    // Simple outline icons drawn with primitives inside an s x s box at (x, y).
 
+    // Half sun on the horizon with rays. Sunset adds two short lines under the horizon.
     function drawSunIcon(dc, x, y, s, rising) {
         var cx = x + s / 2;
-        var base = y + (s * 3) / 4;
-        var r = s / 3;
-        dc.setColor(rising ? _accent : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
+        var base = y + (s * 2) / 3;
+        var r = s / 4;
+        dc.setColor(rising ? 0xFFAA00 : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(iconPen(s));
         dc.drawArc(cx, base, r, Graphics.ARC_COUNTER_CLOCKWISE, 0, 180);
         dc.drawLine(x, base, x + s + 1, base);
-        // rays
-        dc.setPenWidth(1);
-        dc.drawLine(cx, base - r - 2, cx, y);
-        dc.drawLine(cx - r - 2, base - r, cx - r - 4, base - r - 2);
-        dc.drawLine(cx + r + 2, base - r, cx + r + 4, base - r - 2);
-        // direction arrow under the horizon
-        var ay = base + 2;
-        if (rising) {
-            dc.fillPolygon([[cx - 3, ay + 3], [cx + 3, ay + 3], [cx, ay]]);
-        } else {
-            dc.fillPolygon([[cx - 3, ay], [cx + 3, ay], [cx, ay + 3]]);
+        var angles = [15, 50, 90, 130, 165];
+        for (var i = 0; i < angles.size(); i++) {
+            var a = Math.toRadians(angles[i]);
+            var r1 = r + 2;
+            var r2 = r + 1 + s / 5;
+            dc.drawLine((cx + r1 * Math.cos(a)).toNumber(), (base - r1 * Math.sin(a)).toNumber(),
+                        (cx + r2 * Math.cos(a)).toNumber(), (base - r2 * Math.sin(a)).toNumber());
         }
+        if (!rising) {
+            dc.drawLine(x + s / 4, base + 3, x + (s * 3) / 4 + 1, base + 3);
+            dc.drawLine(x + (s * 3) / 8, base + 6, x + (s * 5) / 8 + 1, base + 6);
+        }
+        dc.setPenWidth(1);
     }
 
+    // Classic solid heart.
     function drawHeart(dc, x, y, s) {
-        var r = s / 4 + 1;
-        dc.setColor(HEART, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x + r, y + r, r);
-        dc.fillCircle(x + s - r, y + r, r);
-        dc.fillPolygon([[x, y + r + 1], [x + s, y + r + 1], [x + s / 2, y + s]]);
+        var r = s / 4;
+        var cy = y + r + 1;
+        dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(x + r, cy, r);
+        dc.fillCircle(x + s - r, cy, r);
+        dc.fillPolygon([[x, cy + 1], [x + s, cy + 1], [x + s / 2, y + s]]);
+        dc.fillRectangle(x + r, y + 1, s - 2 * r, r);
     }
 
+    // Three solid steps.
     function drawStairs(dc, x, y, s) {
         var st = s / 3;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([
-            [x, y + s], [x, y + 2 * st], [x + st, y + 2 * st], [x + st, y + st],
-            [x + 2 * st, y + st], [x + 2 * st, y], [x + s, y], [x + s, y + s]
+            [x, y + s], [x, y + s - st], [x + st, y + s - st], [x + st, y + s - 2 * st],
+            [x + 2 * st, y + s - 2 * st], [x + 2 * st, y], [x + s, y], [x + s, y + s]
         ]);
     }
 
+    // White outline, green fill (red when low), small terminal.
     function drawBattery(dc, x, y, w, h, pct) {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(1);
         dc.drawRectangle(x, y, w, h);
-        dc.fillRectangle(x + w, y + h / 4, 2, h / 2);
+        dc.fillRectangle(x + w, y + h / 4, 2, h / 2 + 1);
         var fill = ((w - 4) * pct / 100).toNumber();
         if (fill > 0) {
-            dc.setColor(pct <= 20 ? Graphics.COLOR_RED : TEAL, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(pct <= 20 ? Graphics.COLOR_RED : Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(x + 2, y + 2, fill, h - 4);
         }
     }
@@ -719,39 +730,55 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         dc.drawLine(x + w / 2, y + h / 2 + 1, x + w, y);
     }
 
-    // Outline cloud (filled shape, then the same shape inset in black).
+    // Outline cloud: small left bump, big middle bump, right bump, flat base.
     function drawCloud(dc, x, y, s, color) {
-        var shapes = [[0, color], [1, Graphics.COLOR_BLACK]];
-        for (var k = 0; k < 2; k++) {
-            var inset = shapes[k][0];
-            dc.setColor(shapes[k][1], Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(x + s / 4, y + (s * 5) / 8, s / 4 - inset);
-            dc.fillCircle(x + s / 2, y + (s * 3) / 8, s / 3 - inset);
-            dc.fillCircle(x + (s * 3) / 4, y + (s * 9) / 16, s / 4 - inset);
-            dc.fillRectangle(x + s / 4, y + s / 2 + inset, s / 2, s / 4 + 1 - 2 * inset);
+        var b = y + (s * 3) / 4;
+        var r1 = (s * 2) / 10;
+        var r2 = (s * 3) / 10;
+        var r3 = (s * 17) / 100;
+        var lx = x + r1 + 1;
+        var mx = x + (s * 52) / 100;
+        var rx = x + s - r3 - 1;
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(iconPen(s));
+        dc.drawArc(lx, b - r1, r1, Graphics.ARC_COUNTER_CLOCKWISE, 90, 270);
+        dc.drawArc(mx, b - r2 - 1, r2, Graphics.ARC_CLOCKWISE, 160, 15);
+        dc.drawArc(rx, b - r3, r3, Graphics.ARC_CLOCKWISE, 90, 270);
+        dc.drawLine(lx, b, rx + 1, b);
+        dc.setPenWidth(1);
+    }
+
+    function drawSmallSun(dc, cx, cy, r) {
+        dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(1);
+        dc.drawCircle(cx, cy, r);
+        for (var i = 0; i < 8; i++) {
+            var a = Math.toRadians(i * 45);
+            dc.drawLine((cx + (r + 2) * Math.cos(a)).toNumber(), (cy - (r + 2) * Math.sin(a)).toNumber(),
+                        (cx + (r + 4) * Math.cos(a)).toNumber(), (cy - (r + 4) * Math.sin(a)).toNumber());
         }
     }
 
     function drawWeatherIcon(dc, x, y, s, idx) {
         var sunny = [0, 23, 40];
+        var partly = [1, 22, 52];
         var rain = [3, 11, 14, 15, 24, 25, 26, 27, 31, 45, 49];
         var snow = [4, 7, 10, 16, 17, 18, 19, 21, 34, 43, 44, 46, 47, 48, 50, 51];
         var storm = [6, 12, 28, 32, 36, 41, 42];
         if (sunny.indexOf(idx) >= 0) {
-            var c = x + s / 2;
-            var m = y + s / 2;
-            dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(c, m, s / 4);
-            dc.drawLine(c, y, c, y + s / 8);
-            dc.drawLine(c, y + s - s / 8, c, y + s);
-            dc.drawLine(x, m, x + s / 8, m);
-            dc.drawLine(x + s - s / 8, m, x + s, m);
+            drawSmallSun(dc, x + s / 2, y + s / 2, s / 5);
             return;
         }
-        drawCloud(dc, x, y - s / 8, s, Graphics.COLOR_WHITE);
-        var base = y + (s * 3) / 4;
+        if (partly.indexOf(idx) >= 0) {
+            drawSmallSun(dc, x + (s * 7) / 10, y + s / 4, s / 7);
+            // clear the sun behind the cloud
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x + (s * 45) / 100, y + (s * 45) / 100, (s * 3) / 10);
+        }
+        drawCloud(dc, x, y, s, Graphics.COLOR_WHITE);
+        var base = y + (s * 3) / 4 + 2;
         if (rain.indexOf(idx) >= 0) {
-            dc.setColor(Graphics.COLOR_BLUE, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(0x00AAFF, Graphics.COLOR_TRANSPARENT);
             for (var i = 1; i <= 3; i++) {
                 var dx = x + (s * i) / 4;
                 dc.drawLine(dx, base, dx - 2, base + s / 4);
@@ -764,22 +791,25 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         } else if (storm.indexOf(idx) >= 0) {
             dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
             var bx = x + s / 2;
-            dc.fillPolygon([[bx, base], [bx - 3, base + s / 6], [bx, base + s / 6],
+            dc.fillPolygon([[bx + 1, base], [bx - 3, base + s / 6], [bx, base + s / 6],
                             [bx - 2, base + s / 3], [bx + 3, base + s / 8], [bx, base + s / 8]]);
         }
     }
 
+    // Blue badge with a white Bluetooth rune.
     function drawBluetooth(dc, cx, cy, s) {
-        var t = cy - s / 2;
-        var b = cy + s / 2;
-        var q = s / 4;
-        dc.setColor(Graphics.COLOR_BLUE, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
+        var w = (s * 7) / 10;
+        dc.setColor(0x0055FF, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(cx - w / 2, cy - s / 2, w, s, w / 2);
+        var t = cy - (s * 3) / 10;
+        var b = cy + (s * 3) / 10;
+        var q = s / 6;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(1);
         dc.drawLine(cx, t, cx, b);
         dc.drawLine(cx, t, cx + q, t + q);
         dc.drawLine(cx + q, t + q, cx - q, b - q);
         dc.drawLine(cx, b, cx + q, b - q);
         dc.drawLine(cx + q, b - q, cx - q, t + q);
-        dc.setPenWidth(1);
     }
 }
