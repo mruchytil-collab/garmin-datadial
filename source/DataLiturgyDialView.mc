@@ -22,9 +22,14 @@ import Toybox.Weather;
 //   step-goal progress arc ....... bottom edge
 class DataLiturgyDialView extends WatchUi.WatchFace {
 
+    // Colors chosen from the 64-color MIP palette (channels 00/55/AA/FF).
+    private const PINK = 0xFFAAAA;
+    private const TEAL = 0x00AAAA;
+    private const HEART = 0xAA55AA;
+
     private var ACCENTS = [
         Graphics.COLOR_ORANGE, Graphics.COLOR_RED, Graphics.COLOR_GREEN,
-        Graphics.COLOR_BLUE, Graphics.COLOR_YELLOW, Graphics.COLOR_PURPLE
+        Graphics.COLOR_BLUE, Graphics.COLOR_YELLOW, Graphics.COLOR_PURPLE, 0xFFAAAA
     ];
 
     private var CONDITIONS = [
@@ -47,7 +52,8 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
 
     private var _awake = true;
     private var _burnIn = false;
-    private var _accent = Graphics.COLOR_ORANGE;
+    private var _accent = 0xFFAAAA;
+    private var _timeFont = Graphics.FONT_NUMBER_HOT;
     private var _chartMinutes = 60;
 
     // Cached data, refreshed once per minute (cheap to draw, expensive to fetch).
@@ -55,6 +61,8 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     private var _hrValues = [];
     private var _tempC = null;
     private var _condition = null;
+    private var _condIdx = -1;
+    private var _moon = null;       // phase 0..1 (0 new, 0.5 full)
     private var _place = null;
     private var _lat = null;
     private var _lon = null;
@@ -90,6 +98,11 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         _h = dc.getHeight();
         _cx = _w / 2;
         _cy = _h / 2;
+        // Largest number font whose widest time still leaves room for the temperature.
+        _timeFont = Graphics.FONT_NUMBER_THAI_HOT;
+        if (dc.getTextWidthInPixels("00:00", _timeFont) > _w * 0.56) {
+            _timeFont = Graphics.FONT_NUMBER_HOT;
+        }
     }
 
     function onExitSleep() {
@@ -125,14 +138,11 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
 
         drawDayArc(dc, clock);
         drawStepArc(dc, act);
-
-        if (ds.phoneConnected) {
-            drawBluetooth(dc, _cx, (_h * 0.115).toNumber(), (_h * 0.05).toNumber());
-        }
-        drawSunRow(dc, ds, (_h * 0.205).toNumber());
-        drawDateWeatherRow(dc, (_h * 0.295).toNumber());
+        drawStatusIcons(dc, ds, (_h * 0.115).toNumber());
+        drawSunRow(dc, ds, (_h * 0.195).toNumber());
+        drawDateWeatherRow(dc, (_h * 0.285).toNumber());
         drawTimeBlock(dc, clock, ds);
-        drawStatsRow(dc, act, (_h * 0.655).toNumber());
+        drawStatsRow(dc, act, (_h * 0.62).toNumber());
         drawChartRow(dc, act);
     }
 
@@ -145,11 +155,11 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    // Top arc: the full 24 h of today. Accent = daylight, gray = night, white tick = now.
+    // Top arc: the full 24 h of today. White = night, accent = daylight, tick = now.
     function drawDayArc(dc, clock) {
         var r = _cx - pen() / 2 - 1;
         dc.setPenWidth(pen());
-        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(_cx, _cy, r, Graphics.ARC_CLOCKWISE, 150, 30);
         if (_sun != null && _sun[0] < _sun[1]) {
             dc.setColor(_accent, Graphics.COLOR_TRANSPARENT);
@@ -157,9 +167,9 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
                        dayAngle(_sun[0]).toNumber(), dayAngle(_sun[1]).toNumber());
         }
         var a = Math.toRadians(dayAngle(clock.hour * 60 + clock.min));
-        var r1 = r - pen() * 2;
-        var r2 = r + pen();
-        dc.setPenWidth(3);
+        var r1 = r - pen() * 3;
+        var r2 = r + pen() / 2 + 1;
+        dc.setPenWidth(2);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawLine((_cx + r1 * Math.cos(a)).toNumber(), (_cy - r1 * Math.sin(a)).toNumber(),
                     (_cx + r2 * Math.cos(a)).toNumber(), (_cy - r2 * Math.sin(a)).toNumber());
@@ -175,7 +185,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     function drawStepArc(dc, act) {
         var r = _cx - pen() / 2 - 1;
         dc.setPenWidth(pen());
-        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(_cx, _cy, r, Graphics.ARC_COUNTER_CLOCKWISE, 210, 330);
         var steps = act.steps;
         var goal = act.stepGoal;
@@ -184,57 +194,83 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             if (p > 1.0) { p = 1.0; }
             var end = (210 + 120 * p).toNumber();
             if (end - 210 >= 1) {
-                dc.setColor(p >= 1.0 ? _accent : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(TEAL, Graphics.COLOR_TRANSPARENT);
                 dc.drawArc(_cx, _cy, r, Graphics.ARC_COUNTER_CLOCKWISE, 210, end);
             }
         }
         dc.setPenWidth(1);
     }
 
+    // Bluetooth (phone connected) and envelope (unread notifications), side by side.
+    function drawStatusIcons(dc, ds, y) {
+        var s = (_h * 0.05).toNumber();
+        var bt = ds.phoneConnected;
+        var mail = ds.notificationCount != null && ds.notificationCount > 0;
+        if (bt && mail) {
+            drawBluetooth(dc, _cx - s / 2, y, s);
+            drawEnvelope(dc, _cx + 2, y - s / 3, s + s / 4, (s * 2) / 3);
+        } else if (bt) {
+            drawBluetooth(dc, _cx, y, s);
+        } else if (mail) {
+            drawEnvelope(dc, _cx - (s + s / 4) / 2, y - s / 3, s + s / 4, (s * 2) / 3);
+        }
+    }
+
+    // [sunrise icon] 7:09a (moon) 4:16p [sunset icon]
     function drawSunRow(dc, ds, y) {
         var font = Graphics.FONT_XTINY;
         var s = iconSize(dc);
+        var r = s / 2;
+        var gap = 4;
         var rise = "--:--";
         var set = "--:--";
         if (_sun != null) {
             rise = formatMinuteOfDay(_sun[0], ds.is24Hour);
             set = formatMinuteOfDay(_sun[1], ds.is24Hour);
         }
-        var gap = 4;
+        if (_moon != null) {
+            drawMoon(dc, _cx, y, r, _moon);
+        }
+        var riseRight = _cx - r - gap;
         var rw = dc.getTextWidthInPixels(rise, font);
-        // left group: [icon] rise   (ends just left of center)
-        var right = _cx - gap * 2;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(right, y, font, rise, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
-        drawSunIcon(dc, right - rw - gap - s, y - s / 2, s, true);
-        // right group: [icon] set   (starts just right of center)
-        var left = _cx + gap * 2;
-        drawSunIcon(dc, left, y - s / 2, s, false);
+        dc.drawText(riseRight, y, font, rise, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawSunIcon(dc, riseRight - rw - gap - s, y - s / 2, s, true);
+
+        var setLeft = _cx + r + gap;
+        var sw = dc.getTextWidthInPixels(set, font);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left + s + gap, y, font, set, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(setLeft, y, font, set, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawSunIcon(dc, setLeft + sw + gap, y - s / 2, s, false);
     }
 
+    // Date on the left, [weather icon] condition on the right.
     function drawDateWeatherRow(dc, y) {
         var font = Graphics.FONT_XTINY;
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         var date = Lang.format("$1$, $2$ $3$", [info.day_of_week, info.day, info.month]);
+        var left = (_w * 0.17).toNumber();
+        var right = (_w * 0.83).toNumber();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_cx - 6, y, font, date, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(left, y, font, date, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         if (_condition != null) {
-            var maxW = (_w * 0.42).toNumber();
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(_cx + 6, y, font, fit(dc, _condition, font, maxW),
-                        Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            var s = iconSize(dc) + 2;
+            var minX = left + dc.getTextWidthInPixels(date, font) + 6 + s + 4;
+            var text = fit(dc, _condition, font, right - minX);
+            var tw = dc.getTextWidthInPixels(text, font);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(right, y, font, text, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            drawWeatherIcon(dc, right - tw - 4 - s, y - s / 2, s, _condIdx);
         }
     }
 
     function drawTimeBlock(dc, clock, ds) {
-        var timeFont = Graphics.FONT_NUMBER_HOT;
+        var timeFont = _timeFont;
         var small = Graphics.FONT_XTINY;
         var timeStr = formatHourMin(clock.hour, clock.min, ds.is24Hour, false);
         var timeH = dc.getFontHeight(timeFont);
-        var cy = (_h * 0.455).toNumber();
-        var right = (_w * 0.64).toNumber();
+        var cy = (_h * 0.44).toNumber();
+        var right = (_w * 0.655).toNumber();
         var top = cy - timeH / 2;
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -247,28 +283,43 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             dc.drawText(right + 2, top + pad, small, clock.sec.format("%02d"), Graphics.TEXT_JUSTIFY_LEFT);
         }
         if (!ds.is24Hour) {
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(right + 2, top + timeH - pad - dc.getFontHeight(small), small,
                         clock.hour < 12 ? "a" : "p", Graphics.TEXT_JUSTIFY_LEFT);
         }
 
-        // Temperature and location to the right of the time.
-        var x = (_w * 0.71).toNumber();
+        // Big temperature number with a small unit, location underneath.
+        var x = (_w * 0.715).toNumber();
         if (_tempC != null) {
             var t = _tempC;
-            var unit = "C";
+            var unit = "°C";
             if (ds.temperatureUnits == System.UNIT_STATUTE) {
                 t = t * 9.0 / 5.0 + 32;
-                unit = "F";
+                unit = "°F";
             }
+            var n = Math.round(t).toNumber();
+            var digits = (n < 0 ? -n : n).toString();
+            var tx = x;
+            var ty = (_h * 0.405).toNumber();
+            if (n < 0) {
+                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(tx, ty, Graphics.FONT_MEDIUM, "-", Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+                tx += dc.getTextWidthInPixels("-", Graphics.FONT_MEDIUM);
+            }
+            var unitW = dc.getTextWidthInPixels(unit, small);
+            var nf = Graphics.FONT_NUMBER_MEDIUM;
+            if (tx + dc.getTextWidthInPixels(digits, nf) + unitW > _w - 4) {
+                nf = Graphics.FONT_NUMBER_MILD;
+            }
+            var nh = dc.getFontHeight(nf);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, (_h * 0.425).toNumber(), Graphics.FONT_MEDIUM,
-                        Math.round(t).toNumber().toString() + "°" + unit,
-                        Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(tx, ty, nf, digits, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(tx + dc.getTextWidthInPixels(digits, nf) + 1, ty - nh / 2 + nh / 6, small, unit,
+                        Graphics.TEXT_JUSTIFY_LEFT);
         }
         if (_place != null) {
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, (_h * 0.525).toNumber(), small, fit(dc, _place, small, _w - x - (_w * 0.06).toNumber()),
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(x, (_h * 0.535).toNumber(), small, fit(dc, _place, small, _w - x - (_w * 0.05).toNumber()),
                         Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
@@ -279,10 +330,10 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
 
         // floors climbed (only on devices with a barometer)
         if (act has :floorsClimbed && act.floorsClimbed != null) {
-            var fx = (_w * 0.20).toNumber();
+            var fx = (_w * 0.21).toNumber();
             drawStairs(dc, fx, y - s / 2, s);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(fx + s + 4, y, font, act.floorsClimbed.toString(),
+            dc.drawText(fx + s + 6, y, font, act.floorsClimbed.toString(),
                         Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
@@ -291,7 +342,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         drawHeart(dc, hx, y - s / 2, s);
         var hr = currentHeartRate();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(hx + s + 4, y, font, hr == null ? "--" : hr.toString(),
+        dc.drawText(hx + s + 8, y, font, hr == null ? "--" : hr.toString(),
                     Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // battery
@@ -300,28 +351,28 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         var pct = Math.round(batt).toNumber().toString() + "%";
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(bx, y, font, pct, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        drawBattery(dc, bx + dc.getTextWidthInPixels(pct, font) + 4, y - s / 3, s + s / 4, (s * 2) / 3, batt);
+        drawBattery(dc, bx + dc.getTextWidthInPixels(pct, font) + 6, y - s / 3, s + s / 3, (s * 2) / 3, batt);
     }
 
+    // steps | heart-rate history (smoothed area, min - max) | step goal
     function drawChartRow(dc, act) {
         var font = Graphics.FONT_XTINY;
-        var left = (_w * 0.36).toNumber();
-        var right = (_w * 0.66).toNumber();
-        var top = (_h * 0.705).toNumber();
-        var bottom = (_h * 0.855).toNumber();
-        var midY = (top + bottom) / 2;
+        var left = (_w * 0.34).toNumber();
+        var right = (_w * 0.665).toNumber();
+        var top = (_h * 0.665).toNumber();
+        var bottom = (_h * 0.845).toNumber();
+        var textY = top + dc.getFontHeight(font) / 2 + 2;
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         var steps = act.steps == null ? 0 : act.steps;
         var goal = act.stepGoal == null ? 0 : act.stepGoal;
-        dc.drawText(left - 6, midY, font, steps.toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(right + 6, midY, font, goal.toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(left - 6, textY, font, steps.toString(), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(right + 6, textY, font, goal.toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        // frame
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        // frame: two sides and a baseline
         dc.drawLine(left, top, left, bottom + 1);
         dc.drawLine(right, top, right, bottom + 1);
+        dc.drawLine(left, bottom, right + 1, bottom);
 
         var n = _hrValues.size();
         if (n < 2) {
@@ -334,21 +385,39 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             if (hv < lo) { lo = hv; }
             if (hv > hi) { hi = hv; }
         }
-        var floor = lo - 5;
-        var span = (hi + 5) - floor;
-        var cw = right - left - 2;
-        var ch = bottom - top;
+        var floor = lo - 3;
+        var span = (hi + 3) - floor;
+        var cw = right - left - 1;
+        var ch = bottom - top - 2;
 
         dc.setColor(_accent, Graphics.COLOR_TRANSPARENT);
         for (var px = 0; px < cw; px++) {
-            var v = _hrValues[(px * (n - 1)) / (cw - 1)];
-            var barTop = bottom - ((v - floor) * ch) / span;
+            var v = columnValue(px, cw, n);
+            var barTop = (bottom - 1 - ((v - floor) * ch) / span).toNumber();
             dc.drawLine(left + 1 + px, barTop, left + 1 + px, bottom);
         }
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText((left + right) / 2, bottom - dc.getFontHeight(font), font,
-                    lo.toString() + "-" + hi.toString(), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText((left + right) / 2, bottom - dc.getFontHeight(font) - 1, font,
+                    lo.toString() + " - " + hi.toString(), Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    // Value for one pixel column: average when there are more samples than
+    // pixels, linear interpolation when there are fewer. Gives a smooth area.
+    function columnValue(px, cw, n) {
+        if (n >= cw) {
+            var a = (px * n) / cw;
+            var b = ((px + 1) * n) / cw;
+            if (b <= a) { b = a + 1; }
+            var sum = 0;
+            for (var k = a; k < b; k++) { sum += _hrValues[k]; }
+            return sum.toFloat() / (b - a);
+        }
+        var pos = px.toFloat() * (n - 1) / (cw - 1);
+        var i = pos.toNumber();
+        if (i >= n - 1) { return _hrValues[n - 1].toFloat(); }
+        var f = pos - i;
+        return _hrValues[i] * (1 - f) + _hrValues[i + 1] * f;
     }
 
     // ---------------------------------------------------------------- data
@@ -356,6 +425,9 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     function refreshData(clock) {
         refreshHeartRateHistory();
         refreshWeather();
+        // Moon age from a known new moon (2000-01-06 18:14 UTC), synodic month 29.530589 d.
+        var age = (Time.now().value() - 947182440).toDouble() / 2551442.9d;
+        _moon = age - age.toLong();
 
         var now = Time.now().value();
         var day = (now + clock.timeZoneOffset) / 86400;
@@ -391,6 +463,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         if (cc != null) {
             _tempC = cc.temperature;
             var c = cc.condition;
+            _condIdx = (c != null) ? c : -1;
             _condition = (c != null && c >= 0 && c < CONDITIONS.size()) ? CONDITIONS[c] : null;
             if (_condition != null && _condition.length() == 0) { _condition = null; }
             _place = cc.observationLocationName;
@@ -472,8 +545,8 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     }
 
     function pen() {
-        var p = _w / 55;
-        return p < 3 ? 3 : p;
+        var p = _w / 40;
+        return p < 4 ? 4 : p;
     }
 
     function iconSize(dc) {
@@ -487,7 +560,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         var cx = x + s / 2;
         var base = y + (s * 3) / 4;
         var r = s / 3;
-        dc.setColor(rising ? _accent : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(rising ? _accent : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         dc.drawArc(cx, base, r, Graphics.ARC_COUNTER_CLOCKWISE, 0, 180);
         dc.drawLine(x, base, x + s + 1, base);
@@ -507,7 +580,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
 
     function drawHeart(dc, x, y, s) {
         var r = s / 4 + 1;
-        dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(HEART, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x + r, y + r, r);
         dc.fillCircle(x + s - r, y + r, r);
         dc.fillPolygon([[x, y + r + 1], [x + s, y + r + 1], [x + s / 2, y + s]]);
@@ -529,8 +602,80 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         dc.fillRectangle(x + w, y + h / 4, 2, h / 2);
         var fill = ((w - 4) * pct / 100).toNumber();
         if (fill > 0) {
-            dc.setColor(pct <= 20 ? Graphics.COLOR_RED : Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(pct <= 20 ? Graphics.COLOR_RED : TEAL, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(x + 2, y + 2, fill, h - 4);
+        }
+    }
+
+    // Moon disc with the dark part as an offset black disc (northern-hemisphere view).
+    function drawMoon(dc, cx, cy, r, phase) {
+        dc.setClip(cx - r, cy - r, 2 * r + 1, 2 * r + 1);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx, cy, r);
+        var dx = phase < 0.5 ? -(phase * 4 * r) : ((1 - phase) * 4 * r);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx + dx.toNumber(), cy, r);
+        dc.clearClip();
+        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawCircle(cx, cy, r);
+    }
+
+    function drawEnvelope(dc, x, y, w, h) {
+        dc.setColor(PINK, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x, y, w, h);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(1);
+        dc.drawLine(x, y, x + w / 2, y + h / 2 + 1);
+        dc.drawLine(x + w / 2, y + h / 2 + 1, x + w, y);
+    }
+
+    // Outline cloud (filled shape, then the same shape inset in black).
+    function drawCloud(dc, x, y, s, color) {
+        var shapes = [[0, color], [1, Graphics.COLOR_BLACK]];
+        for (var k = 0; k < 2; k++) {
+            var inset = shapes[k][0];
+            dc.setColor(shapes[k][1], Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x + s / 4, y + (s * 5) / 8, s / 4 - inset);
+            dc.fillCircle(x + s / 2, y + (s * 3) / 8, s / 3 - inset);
+            dc.fillCircle(x + (s * 3) / 4, y + (s * 9) / 16, s / 4 - inset);
+            dc.fillRectangle(x + s / 4, y + s / 2 + inset, s / 2, s / 4 + 1 - 2 * inset);
+        }
+    }
+
+    function drawWeatherIcon(dc, x, y, s, idx) {
+        var sunny = [0, 23, 40];
+        var rain = [3, 11, 14, 15, 24, 25, 26, 27, 31, 45, 49];
+        var snow = [4, 7, 10, 16, 17, 18, 19, 21, 34, 43, 44, 46, 47, 48, 50, 51];
+        var storm = [6, 12, 28, 32, 36, 41, 42];
+        if (sunny.indexOf(idx) >= 0) {
+            var c = x + s / 2;
+            var m = y + s / 2;
+            dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(c, m, s / 4);
+            dc.drawLine(c, y, c, y + s / 8);
+            dc.drawLine(c, y + s - s / 8, c, y + s);
+            dc.drawLine(x, m, x + s / 8, m);
+            dc.drawLine(x + s - s / 8, m, x + s, m);
+            return;
+        }
+        drawCloud(dc, x, y - s / 8, s, Graphics.COLOR_WHITE);
+        var base = y + (s * 3) / 4;
+        if (rain.indexOf(idx) >= 0) {
+            dc.setColor(Graphics.COLOR_BLUE, Graphics.COLOR_TRANSPARENT);
+            for (var i = 1; i <= 3; i++) {
+                var dx = x + (s * i) / 4;
+                dc.drawLine(dx, base, dx - 2, base + s / 4);
+            }
+        } else if (snow.indexOf(idx) >= 0) {
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            for (var j = 1; j <= 3; j++) {
+                dc.fillCircle(x + (s * j) / 4, base + s / 8 + (j % 2) * 2, 1);
+            }
+        } else if (storm.indexOf(idx) >= 0) {
+            dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
+            var bx = x + s / 2;
+            dc.fillPolygon([[bx, base], [bx - 3, base + s / 6], [bx, base + s / 6],
+                            [bx - 2, base + s / 3], [bx + 3, base + s / 8], [bx, base + s / 8]]);
         }
     }
 

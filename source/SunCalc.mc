@@ -36,7 +36,7 @@ module SunCalc {
     // jRel = days since J2000 (2000-01-01 12:00 UTC == unix 946728000).
     function toLocalMinutes(jRel, tzOffsetSec) {
         var secs = (jRel + 10957.5d) * 86400.0d + tzOffsetSec;
-        return (mod(secs, 86400.0d) / 60.0d).toNumber();
+        return (mod(secs, 86400.0d) / 60.0d + 0.5d).toNumber() % 1440;
     }
 
     function mod(a, b) {
