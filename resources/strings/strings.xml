@@ -1,0 +1,15 @@
+<strings>
+    <string id="AppName">DataDial</string>
+    <string id="AccentTitle">Accent color</string>
+    <string id="ChartTitle">Heart rate chart span</string>
+    <string id="Orange">Orange</string>
+    <string id="Red">Red</string>
+    <string id="Green">Green</string>
+    <string id="Blue">Blue</string>
+    <string id="Yellow">Yellow</string>
+    <string id="Purple">Purple</string>
+    <string id="Min30">30 minutes</string>
+    <string id="Min60">1 hour</string>
+    <string id="Min120">2 hours</string>
+    <string id="Min240">4 hours</string>
+</strings>

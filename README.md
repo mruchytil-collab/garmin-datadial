@@ -1,0 +1,33 @@
+# DataDial — data-dense Garmin watch face
+
+Layout modeled on the "Data Lover" face from the Connect IQ store. Original code and icons.
+
+```
+        ╭──── 24h day/night arc (accent = daylight, white tick = now) ────╮
+                              ᛒ  (phone connected)
+                    ☀↑ 6:39a     ☀↓ 6:59p
+                  Fri, 23 Mar   Partly Cloudy
+                  6:04 ⁵⁷           12°C
+                       ᵃ            Olathe
+               ▟ 0      ♥ 154     50% ▭
+                  0  ▕▁▃▆█▅▃▂▁▏  5000        steps | HR chart (min-max) | goal
+        ╰──────────── step-goal progress arc ────────────╯
+```
+
+- Time follows the watch's 12/24h setting. Seconds show only while the watch is awake.
+- Temperature follows the watch's °C/°F setting.
+- Weather and location come from Garmin's weather feed (synced through your phone).
+- Sunrise and sunset are calculated on the watch from the weather location or your last GPS fix.
+- Floors appear only on watches with a barometer.
+- AMOLED watches (Venu, Epix, FR265/965) show a dim, shifting time-only screen in always-on mode, which protects against burn-in.
+- Settings (Connect IQ phone app → face → Settings): accent color, heart-rate chart span (30 min to 4 h).
+
+## Build and install
+
+1. Install the [Connect IQ SDK Manager](https://developer.garmin.com/connect-iq/sdk/), sign in, and download the latest SDK plus the device file for your watch.
+2. Install VS Code and the **Monkey C** extension (by Garmin).
+3. In VS Code run **Monkey C: Generate a Developer Key**. Do this once and keep the key private.
+4. Open this folder, then run **Monkey C: Build for Device**, or press F5 to try it in the simulator.
+5. Copy the resulting `.prg` file to the watch's `GARMIN/APPS/` folder over USB, then pick the face on the watch.
+
+If your watch isn't in `manifest.xml`, add it in VS Code with **Monkey C: Edit Products**.

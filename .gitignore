@@ -1,0 +1,8 @@
+# build output
+bin/
+*.prg
+*.iq
+gen/
+# developer signing keys - never commit
+*.pem
+*.der

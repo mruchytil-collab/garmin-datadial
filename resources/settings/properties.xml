@@ -1,0 +1,4 @@
+<properties>
+    <property id="AccentColor" type="number">0</property>
+    <property id="ChartMinutes" type="number">60</property>
+</properties>
