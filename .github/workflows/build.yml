@@ -121,4 +121,6 @@ jobs:
           GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
           CIQ_STORE_APP_ID: ${{ vars.CIQ_STORE_APP_ID }}
-        run: python3 tools/ciq_upload.py check
+        run: |
+          python3 tools/ciq_upload.py check
+          python3 tools/ciq_upload.py status

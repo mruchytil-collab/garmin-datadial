@@ -13,6 +13,7 @@ Environment:
 
 Usage:
   ciq_upload.py check                               sign in and find the app; no changes
+  ciq_upload.py status                              print what Garmin reports for the app
   ciq_upload.py upload --iq App.iq --version 1.2.3  upload a new version
 """
 import argparse
@@ -104,6 +105,33 @@ class Store:
         fail(f"No developer on this Garmin account owns app {app_id}. "
              "Check CIQ_STORE_APP_ID and the Garmin account.")
 
+    def status(self, dev, app_id):
+        """Print version/status/date fields Garmin reports for the app (read-only)."""
+        def walk(node, path, out):
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    walk(v, f"{path}.{k}" if path else k, out)
+            elif isinstance(node, list):
+                for i, v in enumerate(node[:20]):
+                    walk(v, f"{path}[{i}]", out)
+            elif re.search(r"version|status|state|date|published|beta|pending|review|device|product",
+                           path.split(".")[-1], re.I) and len(str(node)) < 200:
+                out.append(f"  {path} = {node}")
+        query = urllib.parse.urlencode({"isShadowApp": "false"})
+        for label, url in [
+            ("metadata", f"{API}/developers/{dev}/apps/{app_id}/metadata?{query}"),
+            ("apps list", f"{API}/developers/{dev}/apps?locale=en-US"),
+        ]:
+            data = self.json("GET", url)
+            if label == "apps list":
+                apps = data if isinstance(data, list) else next(
+                    (v for v in (data or {}).values() if isinstance(v, list)), [])
+                data = [a for a in apps if app_id.lower() in json.dumps(a).lower()]
+            out = []
+            walk(data, "", out)
+            print(f"--- {label} ---")
+            print("\n".join(out[:150]) or "  (no matching fields)")
+
     def upload(self, dev, app_id, iq_path, version):
         boundary = "ciq" + uuid.uuid4().hex
         with open(iq_path, "rb") as f:
@@ -131,6 +159,7 @@ def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
+    sub.add_parser("status")
     up = sub.add_parser("upload")
     up.add_argument("--iq", required=True)
     up.add_argument("--version", required=True)
@@ -150,6 +179,8 @@ def main():
     print("Signed in to Garmin.")
     dev = store.developer_for(app_id)
     print("Found the app on this developer account.")
+    if args.cmd == "status":
+        store.status(dev, app_id)
     if args.cmd == "upload":
         store.upload(dev, app_id, args.iq, args.version)
         print(f"Uploaded version {args.version}. Garmin may take a few minutes to process it.")
