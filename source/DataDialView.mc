@@ -232,7 +232,6 @@ class DataDialView extends WatchUi.WatchFace {
         var timeFont = Graphics.FONT_NUMBER_HOT;
         var small = Graphics.FONT_XTINY;
         var timeStr = formatHourMin(clock.hour, clock.min, ds.is24Hour, false);
-        var timeW = dc.getTextWidthInPixels(timeStr, timeFont);
         var timeH = dc.getFontHeight(timeFont);
         var cy = (_h * 0.455).toNumber();
         var right = (_w * 0.64).toNumber();
@@ -375,9 +374,6 @@ class DataDialView extends WatchUi.WatchFace {
             :period => new Time.Duration(_chartMinutes * 60),
             :order => SensorHistory.ORDER_OLDEST_FIRST
         });
-        if (it == null) {
-            return;
-        }
         var sample = it.next();
         while (sample != null) {
             if (sample.data != null) {
