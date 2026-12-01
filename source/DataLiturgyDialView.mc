@@ -4,6 +4,7 @@ import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
+import Toybox.Position;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -66,7 +67,9 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
     private var _condition = null;
     private var _condIdx = -1;
     private var _moon = null;       // phase 0..1 (0 new, 0.5 full)
-    private var _place = null;
+    private var _place = null;      // weather station name (fallback)
+    private var _town = null;       // town from PlaceService
+    private var _geo = null;        // [lat, lon] last sent for lookup
     private var _lat = null;
     private var _lon = null;
     private var _sunDay = -1;
@@ -77,6 +80,11 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         loadSettings();
         var ds = System.getDeviceSettings();
         _burnIn = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
+        var town = Application.Storage.getValue("place");
+        if (town instanceof String) {
+            _town = town;
+        }
+        _geo = Application.Storage.getValue("geo");
         var loc = Application.Storage.getValue("loc");
         if (loc instanceof Array && loc.size() == 2) {
             _lat = loc[0];
@@ -332,9 +340,10 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             dc.drawText(tx + dc.getTextWidthInPixels(digits, nf) + 1, ty - nh / 2 + nh / 6, small, unit,
                         Graphics.TEXT_JUSTIFY_LEFT);
         }
-        if (_place != null) {
+        var place = _town != null ? _town : _place;
+        if (place != null) {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, (_h * 0.535).toNumber(), small, fit(dc, _place, small, _w - x - (_w * 0.05).toNumber()),
+            dc.drawText(x, (_h * 0.535).toNumber(), small, fit(dc, place, small, _w - x - (_w * 0.05).toNumber()),
                         Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
@@ -462,7 +471,8 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         }
         _litDay = key;
         _lit = Liturgy.forDate(info.year, info.month, info.day, _showOptional);
-        _weekday = Gregorian.info(now, Time.FORMAT_LONG).day_of_week;
+        var dow = Gregorian.info(now, Time.FORMAT_SHORT).day_of_week;   // 1 = Sunday
+        _weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][dow - 1];
         applyAccent();
     }
 
@@ -487,10 +497,34 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
                 setLocation(cc.observationLocationPosition.toDegrees());
             }
         }
-        // A GPS fix from a recent activity is more precise; use it if present.
-        var ai = Activity.getActivityInfo();
-        if (ai != null && ai.currentLocation != null) {
-            setLocation(ai.currentLocation.toDegrees());
+        // The watch's own last known position is better than the weather station's.
+        refreshPosition();
+    }
+
+    function setPlace(name) {
+        _town = name;
+    }
+
+    // Save the watch's last known position for PlaceService (when it moved ~1 km)
+    // and use it for sunrise/sunset.
+    function refreshPosition() {
+        var deg = null;
+        var info = Position.getInfo();
+        if (info != null && info.position != null && info.accuracy != Position.QUALITY_NOT_AVAILABLE) {
+            deg = info.position.toDegrees();
+        } else {
+            var ai = Activity.getActivityInfo();
+            if (ai != null && ai.currentLocation != null) {
+                deg = ai.currentLocation.toDegrees();
+            }
+        }
+        if (deg == null || deg[0] == null || deg[1] == null || (deg[0] == 0 && deg[1] == 0)) {
+            return;
+        }
+        setLocation(deg);
+        if (!(_geo instanceof Array) || absf(_geo[0] - deg[0]) > 0.01 || absf(_geo[1] - deg[1]) > 0.01) {
+            _geo = [deg[0].toFloat(), deg[1].toFloat()];
+            Application.Storage.setValue("geo", _geo);
         }
     }
 
