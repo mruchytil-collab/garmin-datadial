@@ -343,13 +343,20 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
                 tx += dc.getTextWidthInPixels("-", Graphics.FONT_MEDIUM);
             }
             var unitW = dc.getTextWidthInPixels(unit, small);
+            // Visible right edge at this height of the round screen.
+            var dy = (ty - _cy).abs();
+            var maxX = _cx + Math.sqrt(_cx * _cx - dy * dy).toNumber() - 6;
             var nf = Graphics.FONT_NUMBER_MEDIUM;
-            if (tx + dc.getTextWidthInPixels(digits, nf) + unitW > _w - 4) {
+            if (tx + dc.getTextWidthInPixels(digits, nf) + unitW > maxX) {
                 nf = Graphics.FONT_NUMBER_MILD;
             }
-            if (tx + dc.getTextWidthInPixels(digits, nf) + unitW > _w - 4) {
+            if (tx + dc.getTextWidthInPixels(digits, nf) + unitW > maxX) {
                 unit = "°";       // no room for the letter: show just the degree sign
                 unitW = dc.getTextWidthInPixels(unit, small);
+            }
+            if (tx + dc.getTextWidthInPixels(digits, nf) + unitW > maxX) {
+                nf = Graphics.FONT_NUMBER_MILD;
+                tx = maxX - dc.getTextWidthInPixels(digits, nf) - unitW;   // nudge left to fit
             }
             var nh = dc.getFontHeight(nf);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
