@@ -192,7 +192,7 @@ class Store:
                    "reviewNotificationActive", "migrationAllowed", "hardwareProductUrl",
                    "iosAppUrl", "androidAppUrl", "externalAppVersion")
 
-    def listing(self, dev, app_id, description, cover, whats_new, apply):
+    def listing(self, dev, app_id, description, cover, whats_new, apply, public=False, policy_url=None):
         """Change only the English description, What's New and the cover image. Everything
         else is copied from the current listing. Without apply, only prints the plan."""
         app = f"{API}/developers/{dev}/apps/{app_id}"
@@ -201,6 +201,10 @@ class Store:
             fail("The listing does not look like what the dashboard reads; not changing anything.")
         details = {k: current[k] for k in self.KEPT_FIELDS if k in current}
         details["paymentModel"] = current.get("paymentModel") or 0
+        if public:
+            details["betaApp"] = False
+        if policy_url:
+            details["policyUrl"] = policy_url
         details["selectedAntPlusProfiles"] = {
             "selectedAntPlusProfiles": (current.get("selectedAntPlusProfiles") or {}).get("selectedAntPlusProfiles") or []}
         # An empty country list means "everywhere"; the form then sends every country.
@@ -225,6 +229,7 @@ class Store:
         print(f"Cover image: {cover or 'unchanged'}")
         print("Fields sent: " + ", ".join(sorted(details)))
         print(f"Countries sent: {len(countries)}")
+        print(f"Beta: {current.get('betaApp')} -> {details.get('betaApp')}; privacy policy: {details.get('policyUrl')}")
         if not apply:
             print("Preview only; nothing changed.")
             return
@@ -267,6 +272,8 @@ def main():
     ls.add_argument("--whats-new", help="text for What's New")
     ls.add_argument("--cover", help="500x500 PNG/JPEG cover image (under 300 KB)")
     ls.add_argument("--apply", action="store_true", help="actually save; default is a preview")
+    ls.add_argument("--public", action="store_true", help="switch the listing out of beta")
+    ls.add_argument("--policy-url", help="privacy policy link")
     md = sub.add_parser("metadata")
     md.add_argument("out")
     shots = sub.add_parser("screenshots")
@@ -299,7 +306,7 @@ def main():
             fail("Description is over 4000 characters.")
         if args.cover and os.path.getsize(args.cover) > 300 * 1024:
             fail("Cover image is over 300 KB.")
-        store.listing(dev, app_id, desc, args.cover, args.whats_new, args.apply)
+        store.listing(dev, app_id, desc, args.cover, args.whats_new, args.apply, args.public, args.policy_url)
     if args.cmd == "metadata":
         store.metadata(dev, app_id, args.out)
     if args.cmd == "screenshots":

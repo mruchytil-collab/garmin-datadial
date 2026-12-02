@@ -32,6 +32,10 @@ on:
         type: choice
         options: [none, preview, apply]
         default: none
+      store_public:
+        description: With store_listing, also switch the listing out of beta (go public)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -161,7 +165,9 @@ jobs:
           CIQ_STORE_APP_ID: ${{ vars.CIQ_STORE_APP_ID }}
         run: |
           python3 tools/ciq_upload.py listing --description store/description.txt \
-            --cover bin/screenshot-fenix6pro-cover.png ${{ inputs.store_listing == 'apply' && '--apply' || '' }}
+            --cover bin/screenshot-fenix6pro-cover.png \
+            --policy-url https://github.com/mruchytil-collab/garmin-datadial/blob/main/PRIVACY.md \
+            ${{ inputs.store_public && '--public' || '' }} ${{ inputs.store_listing == 'apply' && '--apply' || '' }}
 
       - name: Simulator check of every supported watch
         if: github.event_name == 'workflow_dispatch' && inputs.device_check
