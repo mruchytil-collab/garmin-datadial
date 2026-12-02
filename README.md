@@ -70,6 +70,8 @@ Garmin has no public upload API. `tools/ciq_upload.py` signs in like the develop
 
 Every build also runs the face in Garmin's simulator, inside an Ubuntu 22.04 container because the simulator needs an older WebKit. It saves a screenshot to the run's artifacts. That build is pinned to Neenah, WI via `sim.jungle` so the sun times look realistic. To put that screenshot on the store listing, go to Actions → Build → Run workflow and tick **Replace the store screenshots**. The old screenshots are saved to the run's artifacts first.
 
+The store description lives in `store/description.txt`. To update the listing, go to Actions → Build → Run workflow and set **Store description + cover image** to *preview* to see what would change, then *apply*. This sets the description and makes the cover image (500×500) from the simulator render. Every other listing field is copied from the current listing unchanged.
+
 To test the store sign-in without uploading, go to Actions → Build → Run workflow and tick **Test the Garmin store sign-in**.
 
 ### One-time setup (Settings → Secrets and variables → Actions)
