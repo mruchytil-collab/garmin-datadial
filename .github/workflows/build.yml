@@ -19,6 +19,10 @@ on:
         description: Replace the store screenshots with this build's simulator screenshot
         type: boolean
         default: false
+      device_check:
+        description: Screenshot every supported watch in the simulator (slow)
+        type: boolean
+        default: false
       store_metadata:
         description: Save the store listing JSON as an artifact (read-only)
         type: boolean
@@ -158,6 +162,27 @@ jobs:
         run: |
           python3 tools/ciq_upload.py listing --description store/description.txt \
             --cover bin/screenshot-fenix6pro-cover.png ${{ inputs.store_listing == 'apply' && '--apply' || '' }}
+
+      - name: Simulator check of every supported watch
+        if: github.event_name == 'workflow_dispatch' && inputs.device_check
+        run: |
+          sdkbin="$(connect-iq-sdk-manager sdk current-path --bin)"
+          mkdir -p bin/devices
+          for dev in $(grep -o 'product id="[^"]*"' manifest.xml | cut -d'"' -f2); do
+            monkeyc -f "monkey.jungle;sim.jungle" -d "$dev" -w -y "$RUNNER_TEMP/developer_key.der" \
+              -o "bin/devices/$dev.prg" > /dev/null || echo "BUILD FAILED for $dev"
+          done
+          docker run --rm -e TZ=America/Chicago \
+            -v "$HOME/.Garmin:$HOME/.Garmin" -v "$HOME/.Garmin:/root/.Garmin" -v "$PWD:/w" -w /w ubuntu:22.04 \
+            tools/sim/check_all.sh "$sdkbin"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.device_check
+        with:
+          name: device-check
+          path: |
+            bin/devices/*.png
+            bin/devices/*.log
 
       - name: Export store package (.iq)
         run: |
