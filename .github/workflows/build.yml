@@ -23,6 +23,11 @@ on:
         description: Save the store listing JSON as an artifact (read-only)
         type: boolean
         default: false
+      store_listing:
+        description: "Store description + cover image: preview (no change) or apply"
+        type: choice
+        options: [none, preview, apply]
+        default: none
 
 permissions:
   contents: write
@@ -143,6 +148,16 @@ jobs:
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
           CIQ_STORE_APP_ID: ${{ vars.CIQ_STORE_APP_ID }}
         run: mkdir -p bin/store-backup && python3 tools/ciq_upload.py metadata bin/store-backup/listing.json
+
+      - name: Update store description and cover image
+        if: github.event_name == 'workflow_dispatch' && inputs.store_listing != 'none'
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          CIQ_STORE_APP_ID: ${{ vars.CIQ_STORE_APP_ID }}
+        run: |
+          python3 tools/ciq_upload.py listing --description store/description.txt \
+            --cover bin/screenshot-fenix6pro-cover.png ${{ inputs.store_listing == 'apply' && '--apply' || '' }}
 
       - name: Export store package (.iq)
         run: |

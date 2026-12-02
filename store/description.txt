@@ -1,0 +1,25 @@
+Data and Liturgy Dial: a data-rich watch face with the Catholic liturgical calendar built in.
+
+AT A GLANCE
+- Large time with seconds, the date, and current weather with temperature and your town
+- Sunrise and sunset on a 24-hour daylight arc, with today's moon phase
+- Heart rate, floors climbed, battery, notifications and phone connection
+- Steps and your step goal at the two ends of a step-progress arc
+
+THE LITURGICAL DAY (US calendar)
+- Season and week (e.g. Advent Week 1, Holy Week), the Sunday and weekday lectionary cycles, and the Liturgy of the Hours psalter week
+- Today's solemnity, feast or memorial; on other days, the next celebration and how many days away it is
+- A color bar in the day's liturgical color: violet, white, green, red or rose
+- Holy days of obligation, fast days and Lenten abstinence marked (US norms)
+- Epiphany, Ascension and Corpus Christi on Sunday, as in most US dioceses
+- Worked out on the watch, no phone needed. Covers 2026 to 2036.
+
+SETTINGS
+- Accent color, or let the accent and step arc follow the liturgical color of the day
+- Show optional memorials
+
+PRIVACY
+To show your town's name, the watch sends its approximate position about every 30 minutes through your phone to Photon (photon.komoot.io), an OpenStreetMap place-name service. Nothing else leaves the watch.
+
+Open source: github.com/mruchytil-collab/garmin-datadial
+The liturgical calendar is checked day by day against romcal, an open-source liturgical calendar library.

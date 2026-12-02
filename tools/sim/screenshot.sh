@@ -25,6 +25,9 @@ if [ -n "${CROP:-}" ]; then
        -draw "circle $((size / 2)),$((size / 2)) $((size / 2)),1" \) \
     -compose multiply -composite "${out%.png}-screen.png"
   convert "${out%.png}-screen.png" -filter point -resize 300% "${out%.png}-screen-3x.png"
+  # 500x500 store cover: double the pixels crisply, then scale smoothly to 500.
+  convert "${out%.png}-screen.png" -filter point -resize 200% -filter Lanczos -resize 500x500 \
+    "${out%.png}-cover.png"
 fi
 echo "--- simulator log:"; grep -v "Debug: Adding duplicate" /tmp/sim.log | tail -40
 echo "--- monkeydo log:"; tail -15 /tmp/monkeydo.log

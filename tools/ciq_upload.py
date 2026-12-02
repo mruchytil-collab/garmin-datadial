@@ -185,6 +185,65 @@ class Store:
                 shape(node[0], path + "[0]", depth + 1)
         shape(meta, "", 0)
 
+    # Fields the dashboard's "Edit Details" form sends back unchanged (as in Traceway's sync).
+    KEPT_FIELDS = ("additionalAndroidAppUrls", "additionalIosAppUrls", "betaApp", "shadowApp",
+                   "selectedActivityTypes", "requiringExternalSubscription", "requestingTips",
+                   "category", "subCategory", "policyUrl", "devEmail", "sourceUrl", "videoUrl",
+                   "reviewNotificationActive", "migrationAllowed", "hardwareProductUrl",
+                   "iosAppUrl", "androidAppUrl", "externalAppVersion")
+
+    def listing(self, dev, app_id, description, cover, whats_new, apply):
+        """Change only the English description, What's New and the cover image. Everything
+        else is copied from the current listing. Without apply, only prints the plan."""
+        app = f"{API}/developers/{dev}/apps/{app_id}"
+        current = self.json("GET", f"{app}/metadata?isShadowApp=false")
+        if not isinstance(current, dict) or not isinstance(current.get("localizedAppModel"), list):
+            fail("The listing does not look like what the dashboard reads; not changing anything.")
+        details = {k: current[k] for k in self.KEPT_FIELDS if k in current}
+        details["paymentModel"] = current.get("paymentModel") or 0
+        details["selectedAntPlusProfiles"] = {
+            "selectedAntPlusProfiles": (current.get("selectedAntPlusProfiles") or {}).get("selectedAntPlusProfiles") or []}
+        # An empty country list means "everywhere"; the form then sends every country.
+        countries = current.get("selectedCountries") or []
+        if not countries:
+            countries = [c["id"] for c in self.json("GET", f"{API}/references/countries")]
+        details["selectedCountries"] = countries
+        models = []
+        for model in current["localizedAppModel"]:
+            model = {k: v for k, v in model.items() if k != "heroImageBase64Encoded"}
+            if model.get("appLocale") == "en":
+                if description is not None:
+                    model["appDescription"] = description
+                if whats_new is not None:
+                    model["appWhatsNew"] = whats_new
+            model.setdefault("deleteHeroImage", False)
+            models.append(model)
+        details["localizedAppModel"] = models
+
+        print("Current description:\n  " + (current["localizedAppModel"][0].get("appDescription") or "")[:200])
+        print(f"New description: {len(description or '')} characters")
+        print(f"Cover image: {cover or 'unchanged'}")
+        print("Fields sent: " + ", ".join(sorted(details)))
+        print(f"Countries sent: {len(countries)}")
+        if not apply:
+            print("Preview only; nothing changed.")
+            return
+        parts = []
+        boundary = "ciq" + uuid.uuid4().hex
+        body = b""
+        if cover:
+            with open(cover, "rb") as f:
+                data = f.read()
+            ctype = "image/png" if cover.endswith(".png") else "image/jpeg"
+            body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"iconFile\"; "
+                     f"filename=\"{os.path.basename(cover)}\"\r\nContent-Type: {ctype}\r\n\r\n").encode() + data + b"\r\n"
+        body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"appMetadata\"; filename=\"blob\"\r\n"
+                 f"Content-Type: application/json\r\n\r\n").encode() + json.dumps(details).encode() + b"\r\n"
+        body += f"--{boundary}--\r\n".encode()
+        self.request("PUT", app, body, {"Accept": "application/json",
+                                        "Content-Type": f"multipart/form-data; boundary={boundary}"})
+        print("Listing saved.")
+
     def upload(self, dev, app_id, iq_path, version):
         body, headers = self.multipart("appBinaryFile", iq_path, "application/octet-stream")
         query = urllib.parse.urlencode(
@@ -203,6 +262,11 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
     sub.add_parser("status")
+    ls = sub.add_parser("listing")
+    ls.add_argument("--description", help="text file with the new English description")
+    ls.add_argument("--whats-new", help="text for What's New")
+    ls.add_argument("--cover", help="500x500 PNG/JPEG cover image (under 300 KB)")
+    ls.add_argument("--apply", action="store_true", help="actually save; default is a preview")
     md = sub.add_parser("metadata")
     md.add_argument("out")
     shots = sub.add_parser("screenshots")
@@ -229,6 +293,13 @@ def main():
     print("Found the app on this developer account.")
     if args.cmd == "status":
         store.status(dev, app_id)
+    if args.cmd == "listing":
+        desc = open(args.description).read().strip() if args.description else None
+        if desc is not None and len(desc) > 4000:
+            fail("Description is over 4000 characters.")
+        if args.cover and os.path.getsize(args.cover) > 300 * 1024:
+            fail("Cover image is over 300 KB.")
+        store.listing(dev, app_id, desc, args.cover, args.whats_new, args.apply)
     if args.cmd == "metadata":
         store.metadata(dev, app_id, args.out)
     if args.cmd == "screenshots":
