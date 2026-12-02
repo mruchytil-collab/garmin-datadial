@@ -26,6 +26,7 @@ for (let y = first; y <= last; y++) {
       week: d.calendar?.weekOfSeason,
       sunday: d.cycles?.sundayCycle,
       weekday: d.cycles?.weekdayCycle,
+      psalter: d.cycles?.psalterWeek,
       obligation: d.isHolyDayOfObligation,
       others: days.slice(1).map((o) => `${pick(o, 'id', 'key')}:${o.rank}`),
     };
