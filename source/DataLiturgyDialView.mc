@@ -128,7 +128,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         _cy = _h / 2;
         // Largest number font whose widest time still leaves room for the temperature.
         _timeFont = Graphics.FONT_NUMBER_THAI_HOT;
-        if (dc.getTextWidthInPixels("00:00", _timeFont) > _w * 0.56) {
+        if (dc.getTextWidthInPixels("00:00", _timeFont) > _w * 0.50) {
             _timeFont = Graphics.FONT_NUMBER_HOT;
         }
     }
@@ -346,6 +346,10 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             var nf = Graphics.FONT_NUMBER_MEDIUM;
             if (tx + dc.getTextWidthInPixels(digits, nf) + unitW > _w - 4) {
                 nf = Graphics.FONT_NUMBER_MILD;
+            }
+            if (tx + dc.getTextWidthInPixels(digits, nf) + unitW > _w - 4) {
+                unit = "°";       // no room for the letter: show just the degree sign
+                unitW = dc.getTextWidthInPixels(unit, small);
             }
             var nh = dc.getFontHeight(nf);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
