@@ -431,7 +431,7 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
         dc.fillRectangle(left, top + 2, 4, fh * 2 - 4);
         var x = left + 9;
 
-        var cycle = _lit[:sunday] + "/" + _lit[:weekday];
+        var cycle = _lit[:sunday] + "/" + _lit[:weekday] + "  Ps " + _lit[:psalter];
         var cw = dc.getTextWidthInPixels(cycle, font);
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawText(right1, y1, font, cycle, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -446,12 +446,23 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             dc.drawText(right2, y2, font, tag, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             maxW -= dc.getTextWidthInPixels(tag, font) + 6;
         }
+        // Today's celebration (or optional memorial); otherwise the next one and when.
         var name = _lit[:name];
         if (name == null) {
             name = _lit[:optional];
         }
         if (name != null) {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        } else if (_lit[:next] != null) {
+            name = _lit[:next];
+            var days = _lit[:nextDays];
+            var when = days == 1 ? "tmrw" : "in " + days.toString() + "d";
+            if (tag == null) {
+                dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(right2, y2, font, when, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+                maxW -= dc.getTextWidthInPixels(when, font) + 6;
+            }
+            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         } else {
             name = _weekday;
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);

@@ -4,7 +4,9 @@ import Toybox.Lang;
 // Each day is 7 base64 characters. The first 5 pack 26 bits:
 //   bits 0-7 celebration name index (0 = none), 8-10 season, 11-16 week,
 //   17-19 color, 20-22 flags, 23-24 Sunday cycle (A/B/C), 25 weekday cycle (I/II).
-// The last 2 are the optional-memorial name index (0 = none).
+// Chars 6-7: optional-memorial name index (0 = none).
+// Chars 8-10 pack 16 bits: bits 0-7 next celebration name index, 8-13 days until it,
+//   14-15 psalter week - 1.
 module Liturgy {
     const FLAG_OBLIGATION = 1;
     const FLAG_FAST = 2;
@@ -31,23 +33,28 @@ module Liturgy {
         if (month > 2 && isLeap(year)) {
             doy += 1;
         }
-        if (codes.length() < doy * 7 + 7) {
+        if (codes.length() < doy * 10 + 10) {
             return null;
         }
-        var chars = codes.substring(doy * 7, doy * 7 + 7).toCharArray();
+        var chars = codes.substring(doy * 10, doy * 10 + 10).toCharArray();
         var v = 0;
         for (var i = 0; i < 5; i++) {
             v = (v << 6) | b64(chars[i].toNumber());
         }
         var cel = v & 0xFF;
         var opt = (b64(chars[5].toNumber()) << 6) | b64(chars[6].toNumber());
+        var w = (b64(chars[7].toNumber()) << 12) | (b64(chars[8].toNumber()) << 6) | b64(chars[9].toNumber());
+        var all = LiturgyData.names();
         return {
+            :next => (w & 0xFF) == 0 ? null : nameAt(all, w & 0xFF),
+            :nextDays => (w >> 8) & 63,
+            :psalter => ["I", "II", "III", "IV"][(w >> 14) & 3],
             :optional => (withOptional && opt != 0) ? nameAt(LiturgyData.optionalNames(), opt) : null,
             :season => (v >> 8) & 7,
             :week => (v >> 11) & 63,
             :color => (v >> 17) & 7,
             :flags => (v >> 20) & 7,
-            :name => cel == 0 ? null : nameAt(LiturgyData.names(), cel),
+            :name => cel == 0 ? null : nameAt(all, cel),
             :sunday => ["A", "B", "C"][(v >> 23) & 3],
             :weekday => ((v >> 25) & 1) == 0 ? "I" : "II"
         };

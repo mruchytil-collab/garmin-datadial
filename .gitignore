@@ -9,3 +9,4 @@ gen/
 tools/romcal/node_modules/
 tools/romcal/package-lock.json
 tools/romcal/reference.json
+__pycache__/

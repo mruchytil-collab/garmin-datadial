@@ -41,14 +41,17 @@ for d in days:
     leap = date.year % 4 == 0 and (date.year % 100 != 0 or date.year % 400 == 0)
     doy = CUMULATIVE[date.month - 1] + date.day - 1 + (1 if date.month > 2 and leap else 0)
     v = 0
-    code = strs[f"Lit{date.year}"][doy * 7:doy * 7 + 7]
+    code = strs[f"Lit{date.year}"][doy * 10:doy * 10 + 10]
     for ch in code[:5]:
         v = (v << 6) | b64(ord(ch))
     o = (b64(ord(code[5])) << 6) | b64(ord(code[6]))
+    w = (b64(ord(code[7])) << 12) | (b64(ord(code[8])) << 6) | b64(ord(code[9]))
     got = (name_at(v & 255) if v & 255 else "", (v >> 8) & 7, (v >> 11) & 63, (v >> 17) & 7,
-           (v >> 20) & 7, "ABC"[(v >> 23) & 3], ((v >> 25) & 1) + 1, name_at(o, opt_names) if o else "")
+           (v >> 20) & 7, "ABC"[(v >> 23) & 3], ((v >> 25) & 1) + 1, name_at(o, opt_names) if o else "",
+           name_at(w & 255) if w & 255 else "", (w >> 8) & 63, ((w >> 14) & 3) + 1)
     want = (L.display_name(d["key"]), d["season"], d["week"], d["color"], d["flags"],
-            d["sunday_cycle"], d["weekday_cycle"], L.opt_name(d["opt"]))
+            d["sunday_cycle"], d["weekday_cycle"], L.opt_name(d["opt"]),
+            L.display_name(d["next"]), d["next_days"], d["psalter"])
     if got != want:
         bad += 1
         print(d["date"], "decoded", got, "expected", want)

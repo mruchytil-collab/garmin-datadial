@@ -87,6 +87,8 @@ def main():
             diffs.append(f"color {L.COLOR_NAMES[d['color']]} vs {colors}")
         if r["sunday"] != "YEAR_" + d["sunday_cycle"] or r["weekday"] != f"YEAR_{d['weekday_cycle']}":
             diffs.append(f"cycle {d['sunday_cycle']}/{d['weekday_cycle']} vs {r['sunday']}/{r['weekday']}")
+        if r.get("psalter") and r["psalter"] != f"WEEK_{d['psalter']}":
+            diffs.append(f"psalter week {d['psalter']} vs {r['psalter']}")
         is_sunday = L.sun0(L.dt.date.fromisoformat(date)) == 0
         if not is_sunday and bool(d["flags"] & L.OBLIGATION) != bool(r["obligation"]) \
                 and not expected_obligation_difference(d, date):

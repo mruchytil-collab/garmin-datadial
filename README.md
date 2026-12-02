@@ -12,8 +12,8 @@ Layout modeled on the "Data Lover" face from the Connect IQ store. Original code
                   10:07 ⁵⁷            37°F
                        ᵃ              Appleton
                ▟ 4        ♥ 66        65% ▭
-            ▌Advent Wk 1                  B/I     liturgical day
-            ▌Tuesday                              (color bar = liturgical color)
+            ▌Advent Wk 1             B/I  Ps I    liturgical day
+            ▌St. Francis Xavier       tmrw                              (color bar = liturgical color)
                  1821                6580         steps ... step goal
         ╰──────────── step-goal progress arc ────────────╯
 ```
@@ -30,8 +30,8 @@ Layout modeled on the "Data Lover" face from the Connect IQ store. Original code
 ## Liturgical calendar
 
 The box under the stats shows today's liturgical day, worked out on the watch with no phone needed:
-- **Line 1:** season and week (e.g. *Advent Wk 1*, *Holy Week*), plus the Sunday/weekday lectionary cycles (*B/I*).
-- **Line 2:** the solemnity, feast or obligatory memorial (e.g. *Immaculate Conception*), otherwise the weekday.
+- **Line 1:** season and week (e.g. *Advent Wk 1*, *Holy Week*), plus the Sunday/weekday lectionary cycles and the Liturgy of the Hours psalter week (*B/I  Ps I*).
+- **Line 2:** the solemnity, feast or obligatory memorial (e.g. *Immaculate Conception*). On a plain weekday it shows the next celebration in gray and when it falls (*St. Francis Xavier … tmrw*, *… in 6d*).
 - **Color bar:** the liturgical color (green, violet, white, red, rose).
 - **Tags:** *HDO* on non-Sunday holy days of obligation, *Fast* on Ash Wednesday and Good Friday, *Abst.* on the other Fridays of Lent.
 
