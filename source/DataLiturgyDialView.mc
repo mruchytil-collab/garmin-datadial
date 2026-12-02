@@ -222,7 +222,9 @@ class DataLiturgyDialView extends WatchUi.WatchFace {
             if (p > 1.0) { p = 1.0; }
             var end = (210 + 120 * p).toNumber();
             if (end - 210 >= 1) {
-                dc.setColor(TEAL, Graphics.COLOR_TRANSPARENT);
+                // With "Accent follows liturgical color" on, step progress takes the
+                // day's liturgical color too (gold on white days); otherwise teal.
+                dc.setColor(_litAccent && _lit != null ? _accent : TEAL, Graphics.COLOR_TRANSPARENT);
                 dc.drawArc(_cx, _cy, r, Graphics.ARC_COUNTER_CLOCKWISE, 210, end);
             }
         }
