@@ -165,6 +165,26 @@ class Store:
             self.request("DELETE", f"{app}/screenshots/{sid}?juniorAppUpdate=false")
         print(f"Removed {len(old)} old screenshot(s).")
 
+    def metadata(self, dev, app_id, out_path):
+        """Save the full store listing JSON (read-only) and print its shape."""
+        meta = self.json("GET", f"{API}/developers/{dev}/apps/{app_id}/metadata?isShadowApp=false")
+        with open(out_path, "w") as f:
+            json.dump(meta, f, indent=1)
+
+        def shape(node, path, depth):
+            if depth > 3:
+                return
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    kind = type(v).__name__
+                    extra = f" = {str(v)[:70]!r}" if not isinstance(v, (dict, list)) else ""
+                    print(f"{'  ' * depth}{k}: {kind}{extra}")
+                    shape(v, f"{path}.{k}", depth + 1)
+            elif isinstance(node, list) and node:
+                print(f"{'  ' * depth}[0] of {len(node)}")
+                shape(node[0], path + "[0]", depth + 1)
+        shape(meta, "", 0)
+
     def upload(self, dev, app_id, iq_path, version):
         body, headers = self.multipart("appBinaryFile", iq_path, "application/octet-stream")
         query = urllib.parse.urlencode(
@@ -183,6 +203,8 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
     sub.add_parser("status")
+    md = sub.add_parser("metadata")
+    md.add_argument("out")
     shots = sub.add_parser("screenshots")
     shots.add_argument("--backup-dir", default="store-backup")
     shots.add_argument("png", nargs="+")
@@ -207,6 +229,8 @@ def main():
     print("Found the app on this developer account.")
     if args.cmd == "status":
         store.status(dev, app_id)
+    if args.cmd == "metadata":
+        store.metadata(dev, app_id, args.out)
     if args.cmd == "screenshots":
         store.screenshots(dev, app_id, args.png, args.backup_dir)
         store.status(dev, app_id)

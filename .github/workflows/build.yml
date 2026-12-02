@@ -19,6 +19,10 @@ on:
         description: Replace the store screenshots with this build's simulator screenshot
         type: boolean
         default: false
+      store_metadata:
+        description: Save the store listing JSON as an artifact (read-only)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -131,6 +135,14 @@ jobs:
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
           CIQ_STORE_APP_ID: ${{ vars.CIQ_STORE_APP_ID }}
         run: python3 tools/ciq_upload.py screenshots --backup-dir bin/store-backup bin/screenshot-fenix6pro-screen.png
+
+      - name: Save store listing (read-only)
+        if: github.event_name == 'workflow_dispatch' && inputs.store_metadata
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          CIQ_STORE_APP_ID: ${{ vars.CIQ_STORE_APP_ID }}
+        run: mkdir -p bin/store-backup && python3 tools/ciq_upload.py metadata bin/store-backup/listing.json
 
       - name: Export store package (.iq)
         run: |
