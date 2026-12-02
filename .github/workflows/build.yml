@@ -46,6 +46,11 @@ jobs:
         run: |
           (cd tools/romcal && npm install --no-audit --no-fund && node dump.mjs 2026 2036 > reference.json)
           python3 tools/compare_romcal.py tools/romcal/reference.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: romcal-reference
+          path: tools/romcal/reference.json
 
   build:
     needs: liturgy
